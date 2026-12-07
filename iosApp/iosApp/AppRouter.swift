@@ -1,4 +1,5 @@
 import Observation
+import Shared
 
 enum AppTab: Hashable {
     case home
