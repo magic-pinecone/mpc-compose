@@ -92,6 +92,18 @@ jobs:
         with:
           cache-provider: basic
 
+      # Kotlin/Native downloads its compiler and LLVM toolchain into ~/.konan on every fresh runner, which
+      # took about 5 minutes per run. They depend only on the Kotlin version, so that is the whole key.
+      - name: Read Kotlin version
+        id: kotlin
+        run: echo "version=$(sed -n 's/^kotlin = "\(.*\)"/\1/p' gradle/libs.versions.toml)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Kotlin/Native toolchain
+        uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ runner.arch }}-${{ steps.kotlin.outputs.version }}
+
       - name: Run iOS simulator tests
         run: >-
           ./gradlew

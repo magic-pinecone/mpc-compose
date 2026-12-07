@@ -84,6 +84,7 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
      - Design tokens from `:core` as CSS variables (the theme is M3E's seed-blue scheme for now).
      - Lite's icons and manifest.
 6a. **CI baseline** (before adding web): use `gh run list/view --json` on `build.yml` to get per-job and per-step durations for recent PR runs (Android, iOS on macOS: Kotlin/Native + xcodebuild), plus a `--scan` or `--profile` run of the slowest Gradle step. Report the numbers and the candidate fixes to the user, who picks. Candidates: path filters with always-reporting required checks (must stay compatible with `.github/rulesets/main-required-checks.json` / `docs/ci.md`), caching `~/.konan` and the Kotlin/JS yarn/node store, the `setup-gradle` cache provider (currently `basic`), a separate Ubuntu web job.
+   - Done. Baseline from 10 PR runs: iOS median 14.8 min (the Gradle simulator-test step 7–14 min, xcodebuild 2–4 min), Android median 4.2 min. About 5 min of each iOS run was Kotlin/Native downloading its toolchain into `~/.konan`. Picked: cache `~/.konan` in the iOS job, keyed on the Kotlin version. The other candidates wait for new numbers.
 6. **CI**: mpc-compose workflow builds `:webApp:jsBrowserDistribution` (preview artifact). At cutover it deploys to magic-pinecone-lite Pages through a deploy token.
 7. **Cutover**: check parity against the Lite feature list, switch Pages, delete the Flutter `app/` and its workflows from the lite repo (pipeline and data branches stay), update both READMEs.
 
