@@ -140,7 +140,7 @@ private fun LiteAboutSections() {
         Text("This project is neither affiliated nor endorsed by National Central University.")
         Br()
         // The main app's README credits the icon the same way.
-        Text("應用程式圖示由吳芮葶設計")
+        Text("Icon designed by 吳芮葶")
     }
 }
 
