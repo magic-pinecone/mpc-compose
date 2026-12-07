@@ -14,14 +14,12 @@ import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseSerialNo
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseType
-import org.mpc.domain.model.SeatAvailability
 import org.mpc.presentation.formatting.departmentText
 import org.mpc.presentation.formatting.enrollmentText
 import org.mpc.presentation.formatting.label
 import org.mpc.presentation.formatting.primaryMetadataText
 import org.mpc.presentation.formatting.scheduleDescription
 import org.mpc.presentation.formatting.selectionActionDescription
-import org.mpc.presentation.state.CourseFilterOptions
 import org.mpc.presentation.state.CourseSearchResultUiState
 import org.mpc.presentation.viewModel.CourseSearchViewModel
 import org.mpc.web.ui.mpc.ButtonVariant
@@ -29,13 +27,11 @@ import org.mpc.web.ui.mpc.MpcActionList
 import org.mpc.web.ui.mpc.MpcBadgedIconButton
 import org.mpc.web.ui.mpc.MpcButton
 import org.mpc.web.ui.mpc.MpcCard
-import org.mpc.web.ui.mpc.MpcFilterChip
 import org.mpc.web.ui.mpc.MpcIcon
 import org.mpc.web.ui.mpc.MpcInputChip
 import org.mpc.web.ui.mpc.MpcListAction
 import org.mpc.web.ui.mpc.MpcProgress
 import org.mpc.web.ui.mpc.MpcSearchBar
-import org.mpc.web.ui.mpc.MpcSegmentedButton
 import org.mpc.web.ui.mpc.MpcSheet
 
 // Rendering the whole catalog at once is slow on phones; a search narrows it down.
@@ -108,6 +104,7 @@ internal fun CatalogPane(
 
     MpcSheet(
         open = showsFilters,
+        wide = true,
         onClose = { showsFilters = false },
         title = "篩選課程",
         action = { MpcButton("清除", viewModel::clearFilters, enabled = state.filters.isNotEmpty()) },
@@ -157,60 +154,6 @@ private fun CourseCard(
                 )
             }
         }
-    }
-}
-
-/** Compose's CourseFilterSheet. */
-@Composable
-private fun CourseFilterContent(
-    filters: List<CourseFilter>,
-    options: CourseFilterOptions,
-    viewModel: CourseSearchViewModel,
-) {
-    Div({ classes("sheet-body") }) {
-        ExclusiveChoice(
-            "課程類型",
-            listOf(null, CourseFilter.Type(CourseType.REQUIRED), CourseFilter.Type(CourseType.ELECTIVE)),
-            filters.filterIsInstance<CourseFilter.Type>(),
-            viewModel,
-        )
-        ExclusiveChoice(
-            "名額",
-            listOf(null, CourseFilter.Seats(SeatAvailability.OPEN), CourseFilter.Seats(SeatAvailability.FULL)),
-            filters.filterIsInstance<CourseFilter.Seats>(),
-            viewModel,
-        )
-        if (options.credits.isNotEmpty()) {
-            Div({ classes("section-label") }) { Text("學分") }
-            Div({ classes("chip-grid") }) {
-                options.credits.forEach { credits ->
-                    val filter = CourseFilter.Credits(credits)
-                    val isSelected = filter in filters
-                    MpcFilterChip(filter.label(), isSelected) {
-                        if (isSelected) viewModel.removeFilter(filter) else viewModel.addFilter(filter)
-                    }
-                }
-            }
-        }
-    }
-}
-
-/** A single-choice row where 全部 (null) means no filter of that kind. */
-@Composable
-private fun ExclusiveChoice(
-    title: String,
-    choices: List<CourseFilter?>,
-    active: List<CourseFilter>,
-    viewModel: CourseSearchViewModel,
-) {
-    Div({ classes("section-label") }) { Text(title) }
-    MpcSegmentedButton(
-        choices = choices,
-        selected = active.singleOrNull(),
-        label = { it?.label() ?: "全部" },
-    ) { choice ->
-        active.forEach(viewModel::removeFilter)
-        choice?.let(viewModel::addFilter)
     }
 }
 

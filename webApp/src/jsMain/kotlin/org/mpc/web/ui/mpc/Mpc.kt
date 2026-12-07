@@ -335,3 +335,16 @@ internal fun MpcSwitchRow(
 internal fun MpcProgress() {
     M3e("m3e-circular-progress-indicator", mapOf("indeterminate" to ""))
 }
+
+/**
+ * Compose's Checkbox drawn in CSS, showing state only; the row around it handles the tap. Long pickers list
+ * hundreds of rows, and an M3E checkbox per row took most of a second to render.
+ */
+@Composable
+internal fun MpcCheckmark(checked: Boolean) {
+    Span({
+        classes("checkmark")
+        if (checked) classes("on")
+        attr("aria-hidden", "true")
+    })
+}

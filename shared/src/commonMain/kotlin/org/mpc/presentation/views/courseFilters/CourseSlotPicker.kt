@@ -47,13 +47,14 @@ import org.mpc.domain.model.CoursePeriod
 import org.mpc.domain.model.CourseTime
 import org.mpc.presentation.preview.ComposePreviewScenario
 import org.mpc.presentation.preview.ComposePreviewScenarioContent
+import org.mpc.presentation.state.FULL_WEEK
+import org.mpc.presentation.state.SlotStroke
+import org.mpc.presentation.state.WEEKDAYS
 import org.mpc.presentation.theme.MpcShapes
 import org.mpc.presentation.theme.MpcSpacing
 import org.mpc.presentation.theme.MpcTheme
 import kotlin.math.floor
 
-private val WEEKDAYS = CourseDay.entries.filter { it.order <= CourseDay.FRIDAY.order }
-private val FULL_WEEK = CourseDay.entries.filter { it != CourseDay.UNKNOWN }
 private val PERIODS = CoursePeriod.entries.sortedBy { it.order }
 
 /** A day-by-period grid where tapping toggles a slot and dragging paints across slots. */
@@ -238,19 +239,6 @@ private fun slotAt(
     val day = days.getOrNull(floor(position.x / size.width * days.size).toInt()) ?: return null
     val period = PERIODS.getOrNull(floor(position.y / size.height * PERIODS.size).toInt()) ?: return null
     return CourseTime(day, period)
-}
-
-/** One tap or drag: the first slot touched decides whether the whole stroke adds or removes. */
-internal class SlotStroke(
-    private val base: Set<CourseTime>,
-    first: CourseTime,
-) {
-    private val adding = first !in base
-    private val painted = mutableSetOf(first)
-
-    val result: Set<CourseTime> get() = if (adding) base + painted else base - painted
-
-    fun paint(slot: CourseTime): Boolean = painted.add(slot)
 }
 
 @Preview

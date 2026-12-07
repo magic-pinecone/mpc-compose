@@ -77,10 +77,10 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
      - `:core` gained `installCourseJson()` and the course card's text helpers, now shared with `:shared`.
      - A Playwright smoke test (outside the repo for now) covers those flows. Bundle 608 KB gz.
      - Share links copy over plain http too (falls back from `navigator.clipboard` to a selection copy).
+     - Course detail: `:core` `courseDetailsLoadStates` (shared with `:shared`) feeds the full details sheet.
+     - Filter sheet as in Compose: 篩選 and 時段 side by side in a wide dialog, tabs on phones; 老師 / 系所 / 學院 searchable checklists; the slot grid paints by tap or drag with `SlotStroke`, now in `:core`. Picker rows draw their checkbox in CSS: 846 teachers with an `m3e-checkbox` each took 850 ms to show, 140 ms without.
    - Still to do:
-     - 老師 / 系所 / 學院 and class-time filter pickers.
      - Timetable: conflict count (衝堂, needs a `:core` function with tests), colours by course type or shuffled (`TimetableColorMode`), overlapping courses in one slot.
-     - Course detail from `fetchCourseDetail`.
      - Design tokens from `:core` as CSS variables (the theme is M3E's seed-blue scheme for now).
      - Lite's icons and manifest.
 6a. **CI baseline** (before adding web): use `gh run list/view --json` on `build.yml` to get per-job and per-step durations for recent PR runs (Android, iOS on macOS: Kotlin/Native + xcodebuild), plus a `--scan` or `--profile` run of the slowest Gradle step. Report the numbers and the candidate fixes to the user, who picks. Candidates: path filters with always-reporting required checks (must stay compatible with `.github/rulesets/main-required-checks.json` / `docs/ci.md`), caching `~/.konan` and the Kotlin/JS yarn/node store, the `setup-gradle` cache provider (currently `basic`), a separate Ubuntu web job.

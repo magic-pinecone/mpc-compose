@@ -106,7 +106,7 @@ private const val FOCUS_OUT_DELAY_MS = 150
 
 /**
  * Compose's ModalBottomSheet on phones and a dialog from [MEDIUM_UP], as Lite does. The header is the title with
- * an optional [action] (清除) on the right. Content stays mounted so the sheet can measure it as it opens.
+ * an optional [action] (清除) on the right; a [wide] dialog fits two panes. Content stays mounted so the sheet can measure it as it opens.
  */
 @Composable
 internal fun MpcSheet(
@@ -114,6 +114,7 @@ internal fun MpcSheet(
     onClose: () -> Unit,
     title: String,
     action: (@Composable () -> Unit)? = null,
+    wide: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val header: @Composable () -> Unit = {
@@ -134,6 +135,7 @@ internal fun MpcSheet(
                 flag("open", open)
             },
             mapOf("closed" to { _ -> onClose() }),
+            if (wide) listOf("wide") else emptyList(),
         ) {
             header()
             content()

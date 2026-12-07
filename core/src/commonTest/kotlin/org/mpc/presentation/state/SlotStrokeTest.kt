@@ -1,4 +1,4 @@
-package org.mpc.presentation.views.courseFilters
+package org.mpc.presentation.state
 
 import de.infix.testBalloon.framework.core.testSuite
 import org.mpc.domain.model.CourseDay

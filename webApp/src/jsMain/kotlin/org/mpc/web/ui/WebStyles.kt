@@ -251,6 +251,141 @@ internal object WebStyles : StyleSheet() {
             property("flex-direction", "column")
         }
         "m3e-dialog" style { property("--m3e-dialog-max-width", "640px") }
+        // Two panes have no intrinsic width, so the wide dialog sets its width as well as the cap.
+        "m3e-dialog.wide" style {
+            property("--m3e-dialog-max-width", "880px")
+            property("--m3e-dialog-min-width", "min(880px, calc(100vw - 48px))")
+        }
+        // CourseFilterSheet: 篩選 and 時段 side by side in the wide dialog, tabs on phones.
+        ".filter-panes" style {
+            property("display", "grid")
+            property("grid-template-columns", "minmax(0, 1fr) minmax(0, 1fr)")
+            property("gap", "24px")
+        }
+        ".filter-pane" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "16px")
+            property("min-width", "0")
+        }
+        ".filter-pane + .filter-pane" style {
+            property("border-left", "1px solid var(--md-sys-color-outline-variant)")
+            property("padding-left", "24px")
+        }
+        ".tab-row" style {
+            property("display", "flex")
+            property("justify-content", "center")
+        }
+        ".option-rows" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "2px")
+        }
+        ".option-row, .check-row" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "12px")
+            property("min-height", "48px")
+            property("padding", "8px 12px")
+            property("border-radius", "4px")
+            property("background", "var(--md-sys-color-surface-container)")
+            property("cursor", "pointer")
+            property("user-select", "none")
+        }
+        ".option-row:first-child, .check-row:first-child" style { property("border-top-left-radius", "16px") }
+        ".option-row:first-child, .check-row:first-child" style { property("border-top-right-radius", "16px") }
+        ".option-row:last-child, .check-row:last-child" style { property("border-bottom-left-radius", "16px") }
+        ".option-row:last-child, .check-row:last-child" style { property("border-bottom-right-radius", "16px") }
+        ".check-list" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "2px")
+        }
+        ".checkmark" style {
+            property("box-sizing", "border-box")
+            property("flex-shrink", "0")
+            property("display", "grid")
+            property("place-items", "center")
+            property("width", "18px")
+            property("height", "18px")
+            property("margin", "3px")
+            property("border", "2px solid var(--md-sys-color-on-surface-variant)")
+            property("border-radius", "2px")
+        }
+        ".checkmark.on" style {
+            property("background", "var(--md-sys-color-primary)")
+            property("border-color", "var(--md-sys-color-primary)")
+        }
+        ".checkmark.on::after" style {
+            property("content", "''")
+            property("width", "4px")
+            property("height", "9px")
+            property("border", "solid var(--md-sys-color-on-primary)")
+            property("border-width", "0 2px 2px 0")
+            property("transform", "translateY(-1px) rotate(45deg)")
+        }
+        ".option-row .muted" style { property("font-size", "14px") }
+        ".picker-header" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "8px")
+            property("margin-left", "-8px")
+        }
+        ".picker-title" style {
+            property("font-size", "16px")
+            property("font-weight", "500")
+        }
+        ".picker-search" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "8px")
+            property("padding", "0 12px")
+            property("min-height", "48px")
+            property("border", "1px solid var(--md-sys-color-outline)")
+            property("border-radius", "8px")
+            property("color", "var(--md-sys-color-on-surface-variant)")
+        }
+        ".picker-search:focus-within" style {
+            property("border-color", "var(--md-sys-color-primary)")
+            property("box-shadow", "inset 0 0 0 1px var(--md-sys-color-primary)")
+        }
+        ".picker-search .native-input" style {
+            property("flex", "1")
+            property("min-width", "0")
+            property("color", "var(--md-sys-color-on-surface)")
+        }
+        // CourseSlotPicker
+        ".slot-toolbar" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "8px")
+        }
+        ".week-span" style {
+            property("max-width", "220px")
+            property("min-width", "140px")
+        }
+        ".slot-grid" style {
+            property("display", "grid")
+            property("gap", "4px")
+            property("touch-action", "none") // a drag paints slots instead of scrolling the sheet
+            property("user-select", "none")
+            property("-webkit-user-select", "none")
+        }
+        ".slot-head" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("justify-content", "center")
+            property("font-size", "12px")
+            property("color", "var(--md-sys-color-on-surface-variant)")
+        }
+        ".slot" style {
+            property("height", "30px")
+            property("border-radius", "6px")
+            property("background", "var(--md-sys-color-surface-container-highest)")
+            property("cursor", "pointer")
+        }
+        ".slot.on" style { property("background", "var(--md-sys-color-primary)") }
+        ".note" style { property("font-size", "12px") }
         "m3e-button.remove" style {
             property("--m3e-tonal-button-container-color", "var(--md-sys-color-error-container)")
             property("--m3e-tonal-button-label-text-color", "var(--md-sys-color-on-error-container)")
