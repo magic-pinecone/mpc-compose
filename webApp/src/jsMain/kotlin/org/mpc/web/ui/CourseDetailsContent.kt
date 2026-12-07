@@ -104,7 +104,7 @@ internal fun CourseDetailsContent(
             listOf(
                 "上課時間" to course.scheduleDescription(),
                 "選課人數" to course.enrollmentLine(),
-                "選課密碼" to course.passwordCard.description,
+                "密碼卡" to course.passwordCard.description,
             ),
         )
         OfficialPageLink(course)

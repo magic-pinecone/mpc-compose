@@ -102,7 +102,7 @@ fun CourseDetailsView(
                         facts = listOf(
                             "上課時間" to summary.scheduleDescription(),
                             "選課人數" to "${summary.admitCnt} / ${summary.limitCnt} 人 · 候補 ${summary.waitCnt} 人",
-                            "選課密碼" to summary.passwordCard.description,
+                            "密碼卡" to summary.passwordCard.description,
                         ),
                     )
                 }
