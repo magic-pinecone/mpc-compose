@@ -56,6 +56,12 @@ public class AppSettingsViewModel(
         }
     }
 
+    public fun setHidesWeekend(hidesWeekend: Boolean) {
+        persistSetting {
+            settingsRepository.setHidesWeekend(hidesWeekend)
+        }
+    }
+
     private fun persistSetting(update: suspend () -> Unit) {
         viewModelScope.launch {
             try {

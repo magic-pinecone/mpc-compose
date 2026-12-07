@@ -142,6 +142,8 @@ private class HostSettingsRepository : AppSettingsRepository {
     override suspend fun setPortalAuthenticationMode(authenticationMode: PortalAuthenticationMode): Unit = error("Settings writes are unused by the host")
 
     override suspend fun setTimetableColorMode(colorMode: TimetableColorMode): Unit = error("Settings writes are unused by the host")
+
+    override suspend fun setHidesWeekend(hidesWeekend: Boolean): Unit = error("Settings writes are unused by the host")
 }
 
 private class HostTestGraph(

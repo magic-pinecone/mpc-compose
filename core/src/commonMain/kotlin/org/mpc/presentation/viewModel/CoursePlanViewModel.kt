@@ -66,6 +66,24 @@ public class CoursePlanViewModel(
         draftStore.toggleCourse(course)
     }
 
+    /** Shows [courses] from a shared link as a preview; nothing is stored until [savePlan]. */
+    public fun previewSharedCourses(courses: List<CourseSummary>) {
+        draftStore.showPreview(CoursePlan(semester, courses.associateBy { it.serialNo }))
+    }
+
+    /** Drops unsaved changes or a preview by reloading the stored plan. */
+    public fun discardChanges() {
+        viewModelScope.launch {
+            runCatching {
+                coursePlanRepository.loadPlan(semester)
+            }.onSuccess(draftStore::replaceWithStoredPlan)
+                .onFailure { cause ->
+                    cause.rethrowIfCancellationOrFatal()
+                    Logger.e(cause.toString())
+                }
+        }
+    }
+
     public fun savePlan() {
         val plan = (uiState.value as? CoursePlanUiState.Success)?.plan
             ?: return
@@ -78,14 +96,16 @@ public class CoursePlanViewModel(
             for (plan in saveRequests) {
                 runCatching {
                     withContext(NonCancellable) {
-                        var pendingPlan: CoursePlan? = plan
+                        var pendingPlan: CoursePlan = plan
 
-                        while (pendingPlan != null) {
+                        while (true) {
                             coursePlanRepository.savePlan(pendingPlan)
-                            pendingPlan = saveRequests.tryReceive().getOrNull()
+                            pendingPlan = saveRequests.tryReceive().getOrNull() ?: break
                         }
+                        pendingPlan
                     }
-                }.onSuccess {
+                }.onSuccess { savedPlan ->
+                    draftStore.acceptSavedPlan(savedPlan)
                     saveResults.trySend(true)
                 }.onFailure { cause ->
                     cause.rethrowIfCancellationOrFatal()

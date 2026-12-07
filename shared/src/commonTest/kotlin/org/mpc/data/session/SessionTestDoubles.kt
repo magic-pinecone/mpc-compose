@@ -57,4 +57,8 @@ internal class FakeAppSettingsRepository(
     override suspend fun setTimetableColorMode(colorMode: TimetableColorMode) {
         settings.value = settings.value.copy(timetableColorMode = colorMode)
     }
+
+    override suspend fun setHidesWeekend(hidesWeekend: Boolean) {
+        settings.value = settings.value.copy(hidesWeekend = hidesWeekend)
+    }
 }

@@ -15,6 +15,8 @@ public interface AppSettingsRepository {
     public suspend fun setPortalAuthenticationMode(authenticationMode: PortalAuthenticationMode)
 
     public suspend fun setTimetableColorMode(colorMode: TimetableColorMode)
+
+    public suspend fun setHidesWeekend(hidesWeekend: Boolean)
 }
 
 /** The settings store couldn't be written, e.g. disk full or storage blocked by the browser. */

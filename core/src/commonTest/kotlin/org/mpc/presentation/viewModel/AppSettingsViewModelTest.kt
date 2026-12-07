@@ -28,6 +28,8 @@ private class FakeSettingsRepository : AppSettingsRepository {
 
     override suspend fun setTimetableColorMode(colorMode: TimetableColorMode) = write { copy(timetableColorMode = colorMode) }
 
+    override suspend fun setHidesWeekend(hidesWeekend: Boolean) = write { copy(hidesWeekend = hidesWeekend) }
+
     private fun write(change: AppSettings.() -> AppSettings) {
         if (failWrites) throw SettingsWriteException(IllegalStateException("storage full"))
         settings.value = settings.value.change()

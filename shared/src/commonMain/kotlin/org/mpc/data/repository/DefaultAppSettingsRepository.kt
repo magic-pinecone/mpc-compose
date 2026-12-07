@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -48,6 +49,10 @@ internal class DefaultAppSettingsRepository(
     override suspend fun setTimetableColorMode(colorMode: TimetableColorMode) {
         dataStore.writeOrFail { preferences -> preferences[timetableColorModeKey] = colorMode.name }
     }
+
+    override suspend fun setHidesWeekend(hidesWeekend: Boolean) {
+        dataStore.writeOrFail { preferences -> preferences[hidesWeekendKey] = hidesWeekend }
+    }
 }
 
 private suspend fun DataStore<Preferences>.writeOrFail(transform: suspend (MutablePreferences) -> Unit) {
@@ -61,12 +66,14 @@ private suspend fun DataStore<Preferences>.writeOrFail(transform: suspend (Mutab
 private val themeModeKey = stringPreferencesKey("appearance.theme_mode")
 private val portalAuthenticationModeKey = stringPreferencesKey("portal.authentication_mode")
 private val timetableColorModeKey = stringPreferencesKey("timetable.color_mode")
+private val hidesWeekendKey = booleanPreferencesKey("timetable.hides_weekend")
 
 private fun Preferences.toAppSettings(): AppSettings = AppSettings(
     themeMode = this[themeModeKey].toEnumOrDefault(AppThemeMode.SYSTEM),
     // Fall back to manual sign-in until platform credential adapters are available.
     portalAuthenticationMode = PortalAuthenticationMode.MANUAL_PORTAL,
     timetableColorMode = this[timetableColorModeKey].toEnumOrDefault(TimetableColorMode.CATEGORY),
+    hidesWeekend = this[hidesWeekendKey] ?: AppSettings().hidesWeekend,
 )
 
 private inline fun <reified T : Enum<T>> String?.toEnumOrDefault(default: T): T = this?.let { value ->

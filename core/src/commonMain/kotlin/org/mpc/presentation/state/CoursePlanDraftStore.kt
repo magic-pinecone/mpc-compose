@@ -63,7 +63,28 @@ public class CoursePlanDraftStore {
                     currentState.plan.addCourse(course)
                 }
 
-            CoursePlanUiState.Success(updatedPlan)
+            currentState.copy(plan = updatedPlan, hasUnsavedChanges = true)
+        }
+    }
+
+    /** Shows a shared plan without storing it; saving keeps it and discarding brings back the stored one. */
+    public fun showPreview(plan: CoursePlan) {
+        _uiState.value = CoursePlanUiState.Success(plan, isPreview = true)
+    }
+
+    /** Replaces the draft with the stored plan, dropping unsaved changes and any preview. */
+    public fun replaceWithStoredPlan(plan: CoursePlan) {
+        _uiState.value = CoursePlanUiState.Success(plan)
+    }
+
+    /** Marks [plan] as stored, unless the draft changed again while it was being saved. */
+    public fun acceptSavedPlan(plan: CoursePlan) {
+        _uiState.update { currentState ->
+            if (currentState is CoursePlanUiState.Success && currentState.plan == plan) {
+                currentState.copy(hasUnsavedChanges = false, isPreview = false)
+            } else {
+                currentState
+            }
         }
     }
 }
