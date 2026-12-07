@@ -71,12 +71,15 @@ internal fun MpcIconButton(
     label: String,
     onClick: () -> Unit,
     slot: String? = null,
+    enabled: Boolean = true,
 ) {
     M3e(
         "m3e-icon-button",
         buildMap {
             put("aria-label", label)
+            put("title", label)
             slot?.let { put("slot", it) }
+            flag("disabled", !enabled)
         },
         mapOf("click" to { _ -> onClick() }),
     ) { MpcIcon(icon) }

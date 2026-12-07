@@ -134,10 +134,15 @@ internal object WebStyles : StyleSheet() {
         ".pane-header" style {
             property("display", "flex")
             property("align-items", "center")
-            property("justify-content", "space-between")
-            property("padding", "8px 16px")
+            property("gap", "4px")
+            property("padding", "8px 12px 8px 16px")
         }
+        ".pane-header .grow" style { property("flex", "1") }
+        ".pane-header > *" style { property("flex-shrink", "0") }
+        ".pane-header > .grow" style { property("flex-shrink", "1") }
+        ".pane-header .preview" style { property("font-size", "14px") }
         ".pane-header .title" style {
+            property("white-space", "nowrap")
             property("font-size", "20px")
             property("font-weight", "500")
         }
@@ -251,22 +256,12 @@ internal object WebStyles : StyleSheet() {
             property("align-items", "center")
             property("gap", "4px")
         }
-        // Lite's timetable toolbar: credits, conflicts and the preview tag, then 還原 and 分享.
-        ".toolbar" style {
-            property("display", "flex")
-            property("flex-wrap", "wrap")
-            property("align-items", "center")
-            property("gap", "4px 12px")
-            property("padding", "0 16px 8px")
-            property("font-size", "14px")
-        }
         ".toolbar-item" style {
             property("display", "inline-flex")
             property("align-items", "center")
             property("gap", "4px")
         }
         ".toolbar-item m3e-icon" style { property("--m3e-icon-size", "18px") }
-        ".toolbar .grow" style { property("flex", "1") }
         ".warning" style { property("color", "var(--md-sys-color-error)") }
         ".preview" style { property("color", "var(--md-sys-color-tertiary)") }
         ".search-icon" style {
