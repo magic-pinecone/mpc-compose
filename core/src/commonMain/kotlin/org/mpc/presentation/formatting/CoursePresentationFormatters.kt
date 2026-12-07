@@ -4,9 +4,9 @@ import org.mpc.domain.model.CourseDay
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseTime
 
-internal fun Double.creditLabel(): String = toString().removeSuffix(".0")
+public fun Double.creditLabel(): String = toString().removeSuffix(".0")
 
-internal fun CourseSummary.scheduleDescription(): String {
+public fun CourseSummary.scheduleDescription(): String {
     val scheduleSlots = classTimes
         .filter { time -> time.day != CourseDay.UNKNOWN }
         .distinct()

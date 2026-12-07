@@ -3,7 +3,7 @@ package org.mpc.presentation.formatting
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.SeatAvailability
 
-fun CourseFilter.label(): String = when (this) {
+public fun CourseFilter.label(): String = when (this) {
     is CourseFilter.Teacher -> "老師：$name"
 
     is CourseFilter.Department -> "系所：$name"

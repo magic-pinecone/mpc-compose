@@ -6,7 +6,7 @@ import org.mpc.domain.model.CourseFilter
  * A string identity for [CourseFilter], equal exactly when the filters are equal.
  * Android lazy lists save item keys in a Bundle, which cannot hold the filter itself.
  */
-val CourseFilter.stableKey: String
+public val CourseFilter.stableKey: String
     get() = when (this) {
         is CourseFilter.Teacher -> "teacher:$name"
 

@@ -8,15 +8,15 @@ private const val SAME_WEEKDAY_NEXT_WEEK = 7
 
 private fun Int.clockLabel(): String = "${(this / MINUTES_PER_HOUR).toString().padStart(2, '0')}:${(this % MINUTES_PER_HOUR).toString().padStart(2, '0')}"
 
-fun ClassMeeting.timeRangeLabel(): String = "${startMinute.clockLabel()}–${endMinute.clockLabel()}"
+public fun ClassMeeting.timeRangeLabel(): String = "${startMinute.clockLabel()}–${endMinute.clockLabel()}"
 
-fun ClassMeeting.periodLabel(): String = if (firstPeriod == lastPeriod) {
+public fun ClassMeeting.periodLabel(): String = if (firstPeriod == lastPeriod) {
     "第 ${firstPeriod.description} 節"
 } else {
     "第 ${firstPeriod.description}–${lastPeriod.description} 節"
 }
 
-fun UpcomingMeeting.whenLabel(): String {
+public fun UpcomingMeeting.whenLabel(): String {
     if (inProgress) return "現在"
     val time = meeting.startMinute.clockLabel()
     return when (daysFromToday) {

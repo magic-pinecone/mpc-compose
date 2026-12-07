@@ -43,6 +43,24 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
    - Left for Step 5: Lite saves on every toggle, so the web screen calls `savePlan()` after `toggleCourse()`. Lite stores only Serial Nos (as a Share Code), so the localStorage `CoursePlanRepository` resolves them to courses through `CourseRepository`, dropping any the catalog no longer has.
 4. **Settings split**: `AppSettingsRepository` interface + `AppSettingsViewModel` → core; DataStore impl stays in `:shared`.
    - Done. The view model used to catch DataStore's `IOException`, so `:core` now has `SettingsWriteException`: repositories throw it when the store can't be written (the DataStore one wraps `IOException`; the web one will wrap localStorage quota errors).
+5-UI. **Web UI decisions** (after the first spike):
+   - Components copy the Compose app one-to-one (androidApp `CoursePlanningScreen`, `CourseCatalogScreen`, `CourseFilterSheet`, and `:shared` `CourseCard`, timetable, `SelectedCoursesBottomSheet`, `CourseDetailsBottomSheet`, `SettingsScreen`). Labels come from the same formatters, now in `:core` (`presentation/formatting`).
+   - Layout follows Lite's responsive behaviour: sheets turn into dialogs on wide screens, and wide screens show search and timetable side by side.
+   - Two tabs only, 搜尋 / 課表 (Compose's `CoursePlanningView`, a button-group switcher), hidden when both panes show. Settings is always an icon button at the top left of the app bar, opening a sheet or dialog. There's no settings tab.
+   - Breakpoints are standard web ones (Tailwind defaults): under 768px (`md`) sheets; from 768px dialogs; from 1024px (`lg`) the split view.
+
+   | Compose | Web (`Mpc*` wrapper over M3E) | Under 768px | From 768px |
+   |---|---|---|---|
+   | `SearchBarDefaults.InputField` + filter `BadgedBox` | `m3e-search-bar` with a native `<input>`, `m3e-icon-button` + `m3e-badge` | same | same |
+   | `CourseFilterChipRow` (`InputChip`) | `m3e-input-chip` row | same | same |
+   | `CourseFilterSuggestionList` (`ListItem`) | `m3e-list` / `m3e-list-item` | same | same |
+   | `CourseCard` (custom `Surface`) | `MpcCourseCard`: `m3e-card` + `m3e-button` | same | same |
+   | `SectionPicker` (`ButtonGroup`) | `m3e-button-group` of toggle `m3e-button`s | shown | hidden from 1024px |
+   | `CourseFilterSheet` (`ModalBottomSheet`, `SegmentedButton`, `FilterChip`) | `m3e-segmented-button`, `m3e-filter-chip` | `m3e-bottom-sheet` | `m3e-dialog` |
+   | `CourseDetailsBottomSheet` | details content | `m3e-bottom-sheet` | `m3e-dialog` |
+   | `SelectedCoursesBottomSheet` | list content | `m3e-bottom-sheet` | `m3e-dialog` |
+   | `SettingsScreen` (`RadioButton`s) | `m3e-radio-group` | `m3e-bottom-sheet` | `m3e-dialog` |
+   | `CircularProgressIndicator` | `m3e-circular-progress-indicator` | same | same |
 5a. **M3E spike** (throwaway, before the real screens): Compose HTML page containing the M3E search field, button group, chips, bottom sheet, nav bar and list, themed from tokens. Check on a real iPhone (Safari): typing, Chinese IME, the keyboard pushing the sheet up, scroll. Record bundle size (gz). Decide fallbacks per component, then write the `Mpc*` wrappers.
 5. **`:webApp`** (Kotlin/JS, `org.jetbrains.compose.html:html-core`, ktor-client-js, `npm("@m3e/web")` pinned): in-memory `CourseRepository`, localStorage `SelectionStore` (same key as `course_selection_storage_web.dart`) and settings, share-URL read and clean (mirror `course_share_url_cleaner_web.dart`). Screens: search using a native `<input type="search">`, local/advanced/class-time filters, course detail, Timetable, settings. Design tokens become CSS variables generated from the `:core` token values.
 6a. **CI baseline** (before adding web): use `gh run list/view --json` on `build.yml` to get per-job and per-step durations for recent PR runs (Android, iOS on macOS: Kotlin/Native + xcodebuild), plus a `--scan` or `--profile` run of the slowest Gradle step. Report the numbers and the candidate fixes to the user, who picks. Candidates: path filters with always-reporting required checks (must stay compatible with `.github/rulesets/main-required-checks.json` / `docs/ci.md`), caching `~/.konan` and the Kotlin/JS yarn/node store, the `setup-gradle` cache provider (currently `basic`), a separate Ubuntu web job.
