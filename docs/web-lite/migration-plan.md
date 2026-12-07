@@ -1,6 +1,6 @@
 # Lite → KMP web migration plan
 
-Status: in progress on `refactor/lite`. Read `GLOSSARY.md` and `docs/adr/0001-web-dom-compose-html-over-core.md` first. Steps 0 (docs), 1 (`:core`) and 2 (Share Code) are done; iOS linking and iOS tests still need CI (macOS).
+Status: in progress on `refactor/lite`. Read `GLOSSARY.md` and `docs/adr/0001-web-dom-compose-html-over-core.md` first. Steps 0 (docs), 1 (`:core`), 2 (Share Code) and 3 (Selection) are done; iOS linking and iOS tests still need CI (macOS).
 
 Build environment needed: JDK 21 (Corretto) plus the Android SDK (API 37) for `:shared`/`:core`, and macOS + Xcode for the iOS targets. If a machine lacks them, push a branch and let CI verify.
 
@@ -39,6 +39,8 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
      - Links don't end in a bare `#`.
      - `ShareLink` takes the Semester and URLs as strings instead of reading a global semester constant.
 3. **Selection in core (Q18: Selection = native draft)**: move `CoursePlanViewModel` + `CoursePlanDraftStore`/`CoursePlanUiState` + `CoursePlanRepository` to `:core`; no separate SelectionViewModel. Web provides a localStorage `CoursePlanRepository` that saves on every toggle (as a Share Code, under Lite's key). Diff behaviour against Lite's `course_selection_controller.dart` and its test. Rename `CoursePlanDraftStore` → `SelectionStore` later, in its own PR. Fix the hard-coded semester `"115-1"` (read `semester.txt` like Lite).
+   - Done, with one correction: Lite doesn't read `semester.txt` (the sync workflow deletes it before publishing). It hard-codes `courseDataSemester = '115-2'`. Decision: one `CURRENT_SEMESTER` constant in `:core` (`domain/model/CurrentSemester.kt`), bumped by hand each Semester, used by both view models, the iOS bridge and Swift (`CurrentSemesterKt.CURRENT_SEMESTER`). Native moved from 115-1 to 115-2, so `BundledAcademicTermRepository` gained 115-2 (2027-02-15 to 2027-06-06, from NCU's 115 calendar).
+   - Left for Step 5: Lite saves on every toggle, so the web screen calls `savePlan()` after `toggleCourse()`. Lite stores only Serial Nos (as a Share Code), so the localStorage `CoursePlanRepository` resolves them to courses through `CourseRepository`, dropping any the catalog no longer has.
 4. **Settings split**: `AppSettingsRepository` interface + `AppSettingsViewModel` → core; DataStore impl stays in `:shared`.
 5a. **M3E spike** (throwaway, before the real screens): Compose HTML page containing the M3E search field, button group, chips, bottom sheet, nav bar and list, themed from tokens. Check on a real iPhone (Safari): typing, Chinese IME, the keyboard pushing the sheet up, scroll. Record bundle size (gz). Decide fallbacks per component, then write the `Mpc*` wrappers.
 5. **`:webApp`** (Kotlin/JS, `org.jetbrains.compose.html:html-core`, ktor-client-js, `npm("@m3e/web")` pinned): in-memory `CourseRepository`, localStorage `SelectionStore` (same key as `course_selection_storage_web.dart`) and settings, share-URL read and clean (mirror `course_share_url_cleaner_web.dart`). Screens: search using a native `<input type="search">`, local/advanced/class-time filters, course detail, Timetable, settings. Design tokens become CSS variables generated from the `:core` token values.

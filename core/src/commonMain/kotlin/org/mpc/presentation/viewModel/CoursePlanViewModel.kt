@@ -10,9 +10,12 @@ import dev.zacsweers.metro.binding
 import dev.zacsweers.metrox.viewmodel.ViewModelKey
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CoursePlan
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.repository.CoursePlanRepository
@@ -25,18 +28,16 @@ import org.mpc.presentation.state.CoursePlanUiState
     scope = AppScope::class,
     binding = binding<ViewModel>(),
 )
-class CoursePlanViewModel(
+public class CoursePlanViewModel(
     private val coursePlanRepository: CoursePlanRepository,
     private val draftStore: CoursePlanDraftStore,
 ) : ViewModel() {
-    // TODO: stop hard code semester and load plan from app storage
+    private val semester = CURRENT_SEMESTER
 
-    private val semester = "115-1"
-
-    val uiState = draftStore.uiState
+    public val uiState: StateFlow<CoursePlanUiState> = draftStore.uiState
 
     private val saveResults = Channel<Boolean>(capacity = Channel.BUFFERED)
-    val saveResult = saveResults.receiveAsFlow()
+    public val saveResult: Flow<Boolean> = saveResults.receiveAsFlow()
 
     private val saveRequests = Channel<CoursePlan>(capacity = Channel.CONFLATED)
 
@@ -61,11 +62,11 @@ class CoursePlanViewModel(
         }
     }
 
-    fun toggleCourse(course: CourseSummary) {
+    public fun toggleCourse(course: CourseSummary) {
         draftStore.toggleCourse(course)
     }
 
-    fun savePlan() {
+    public fun savePlan() {
         val plan = (uiState.value as? CoursePlanUiState.Success)?.plan
             ?: return
 

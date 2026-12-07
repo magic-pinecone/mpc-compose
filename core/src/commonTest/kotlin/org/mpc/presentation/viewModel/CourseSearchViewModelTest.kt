@@ -9,6 +9,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CourseDay
 import org.mpc.domain.model.CourseDetail
 import org.mpc.domain.model.CourseFilter
@@ -131,7 +132,7 @@ val courseSearchViewModelTests by testSuite {
 
     test("typing suggests filters without searching") {
         viewModelTest { viewModel, repository ->
-            viewModel.updateQuery("115-1", "系所:數學")
+            viewModel.updateQuery(CURRENT_SEMESTER, "系所:數學")
 
             val state = viewModel.uiState.value
             assertEquals(listOf(CourseFilter.Department("數學系"), CourseFilter.Department("應用數學系")), state.suggestions)
@@ -142,7 +143,7 @@ val courseSearchViewModelTests by testSuite {
 
     test("picking a suggestion adds one chip, clears the text, and narrows results") {
         viewModelTest { viewModel, repository ->
-            viewModel.updateQuery("115-1", "數學")
+            viewModel.updateQuery(CURRENT_SEMESTER, "數學")
             viewModel.pickSuggestion(CourseFilter.Department("數學系"))
             viewModel.pickSuggestion(CourseFilter.Department("數學系"))
 
@@ -157,7 +158,7 @@ val courseSearchViewModelTests by testSuite {
 
     test("adding a filter from the sheet keeps the typed keyword and searches with both") {
         viewModelTest { viewModel, _ ->
-            viewModel.updateQuery("115-1", "線性")
+            viewModel.updateQuery(CURRENT_SEMESTER, "線性")
             viewModel.addFilter(CourseFilter.Credits(2.0))
 
             val state = viewModel.uiState.value
@@ -170,7 +171,7 @@ val courseSearchViewModelTests by testSuite {
     test("active filters are not suggested again") {
         viewModelTest { viewModel, _ ->
             viewModel.addFilter(CourseFilter.Department("數學系"))
-            viewModel.updateQuery("115-1", "系所:數學")
+            viewModel.updateQuery(CURRENT_SEMESTER, "系所:數學")
             assertEquals(listOf<CourseFilter>(CourseFilter.Department("應用數學系")), viewModel.uiState.value.suggestions)
         }
     }
@@ -178,7 +179,7 @@ val courseSearchViewModelTests by testSuite {
     test("submitting combines the keyword with the chips") {
         viewModelTest { viewModel, _ ->
             viewModel.addFilter(CourseFilter.Credits(2.0))
-            viewModel.updateQuery("115-1", "線性")
+            viewModel.updateQuery(CURRENT_SEMESTER, "線性")
             viewModel.onSearch()
             assertEquals(listOf("10002"), viewModel.shownSerials())
         }

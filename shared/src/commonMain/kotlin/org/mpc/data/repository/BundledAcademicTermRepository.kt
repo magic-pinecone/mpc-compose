@@ -10,6 +10,7 @@ import org.mpc.domain.repository.AcademicTermRepository
 // From the NCU academic calendar (https://pdc.adm.ncu.edu.tw/static/file/19/1019/img/238/calendar115.pdf).
 private val bundledTerms = listOf(
     AcademicTerm("115-1", LocalDate(2026, 9, 7), LocalDate(2026, 12, 24)),
+    AcademicTerm("115-2", LocalDate(2027, 2, 15), LocalDate(2027, 6, 6)),
 ).associateBy { it.semester }
 
 @ContributesBinding(AppScope::class)

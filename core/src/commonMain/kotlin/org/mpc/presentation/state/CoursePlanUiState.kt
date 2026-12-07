@@ -2,14 +2,14 @@ package org.mpc.presentation.state
 
 import org.mpc.domain.model.CoursePlan
 
-sealed interface CoursePlanUiState {
-    data object Loading : CoursePlanUiState
+public sealed interface CoursePlanUiState {
+    public data object Loading : CoursePlanUiState
 
-    data class Success(
+    public data class Success(
         val plan: CoursePlan,
     ) : CoursePlanUiState
 
-    data class Failure(
+    public data class Failure(
         val cause: Throwable,
     ) : CoursePlanUiState
 }

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
+import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseTime
@@ -81,7 +82,7 @@ class CourseSearchBridge {
 }
 
 data class CourseCatalogSnapshot(
-    val semester: String = "115-1",
+    val semester: String = CURRENT_SEMESTER,
     val query: String = "",
     val courses: List<CourseSummary> = emptyList(),
     val filters: List<CourseFilter> = emptyList(),

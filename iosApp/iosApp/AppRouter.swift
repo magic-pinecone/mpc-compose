@@ -9,7 +9,7 @@ enum AppTab: Hashable {
 /// The semester and serial number that identify one course in the Course Catalog.
 struct CourseIdentity: Hashable, Sendable {
     /// The semester whose Course Catalog the app shows and intents search.
-    static let currentSemester = "115-1"
+    static let currentSemester = CurrentSemesterKt.CURRENT_SEMESTER
 
     let semester: String
     let serialNumber: String

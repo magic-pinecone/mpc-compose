@@ -4,6 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import org.mpc.domain.model.CoursePlan
@@ -13,18 +14,18 @@ import org.mpc.domain.model.removeCourse
 
 @Inject
 @SingleIn(AppScope::class)
-class CoursePlanDraftStore {
+public class CoursePlanDraftStore {
     private val _uiState = MutableStateFlow<CoursePlanUiState>(CoursePlanUiState.Loading)
 
-    val uiState = _uiState.asStateFlow()
+    public val uiState: StateFlow<CoursePlanUiState> = _uiState.asStateFlow()
 
-    fun shouldLoad(semester: String): Boolean {
+    public fun shouldLoad(semester: String): Boolean {
         val currentState = uiState.value
         return currentState !is CoursePlanUiState.Success ||
             currentState.plan.semester != semester
     }
 
-    fun acceptLoadedPlan(plan: CoursePlan) {
+    public fun acceptLoadedPlan(plan: CoursePlan) {
         _uiState.update { currentState ->
             if (
                 currentState is CoursePlanUiState.Success &&
@@ -37,7 +38,7 @@ class CoursePlanDraftStore {
         }
     }
 
-    fun acceptLoadFailure(cause: Throwable) {
+    public fun acceptLoadFailure(cause: Throwable) {
         _uiState.update { currentState ->
             if (currentState is CoursePlanUiState.Loading) {
                 CoursePlanUiState.Failure(cause)
@@ -47,7 +48,7 @@ class CoursePlanDraftStore {
         }
     }
 
-    fun toggleCourse(course: CourseSummary) {
+    public fun toggleCourse(course: CourseSummary) {
         _uiState.update { currentState ->
             if (currentState !is CoursePlanUiState.Success) {
                 return@update currentState

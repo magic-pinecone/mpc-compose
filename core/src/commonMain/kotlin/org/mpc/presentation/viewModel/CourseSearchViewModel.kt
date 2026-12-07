@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseQuery
 import org.mpc.domain.model.CourseResult
@@ -36,10 +37,9 @@ import org.mpc.presentation.state.courseFilterOptions
 public class CourseSearchViewModel(
     private val courseRepository: CourseRepository,
 ) : ViewModel() {
-    // TODO: update semester so it's not hard coded
     private val _uiState: MutableStateFlow<CourseSearchUiState> =
         MutableStateFlow(
-            CourseSearchUiState(semester = "115-1", query = ""),
+            CourseSearchUiState(semester = CURRENT_SEMESTER, query = ""),
         )
 
     public val uiState: StateFlow<CourseSearchUiState> = _uiState.asStateFlow()
@@ -94,8 +94,7 @@ public class CourseSearchViewModel(
 
     public fun onSearch() {
         val state = uiState.value
-        // TODO: do proper validation
-        if (state.semester != "115-1") {
+        if (state.semester != CURRENT_SEMESTER) {
             _uiState.update {
                 it.copy(result = CourseSearchResultUiState.Failure(CourseSearchError.INVALID_SEMESTER))
             }
