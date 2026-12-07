@@ -1,6 +1,6 @@
 # Lite → KMP web migration plan
 
-Status: in progress on `refactor/lite`. Read `GLOSSARY.md` and `docs/adr/0001-web-dom-compose-html-over-core.md` first. Steps 0 (docs), 1 (`:core`), 2 (Share Code), 3 (Selection) and 4 (settings) are done; iOS linking and iOS tests still need CI (macOS).
+Status: in progress on `refactor/lite`. Read `GLOSSARY.md` and `docs/adr/0001-web-dom-compose-html-over-core.md` first. Steps 0 (docs), 1 (`:core`), 2 (Share Code), 3 (Selection), 4 (settings) and 5a (M3E spike) are done, and Step 5 (`:webApp`) is in progress; iOS linking and iOS tests still need CI (macOS).
 
 Build environment needed: JDK 21 (Corretto) plus the Android SDK (API 37) for `:shared`/`:core`, and macOS + Xcode for the iOS targets. If a machine lacks them, push a branch and let CI verify.
 
@@ -40,7 +40,8 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
      - `ShareLink` takes the Semester and URLs as strings instead of reading a global semester constant.
 3. **Selection in core (Q18: Selection = native draft)**: move `CoursePlanViewModel` + `CoursePlanDraftStore`/`CoursePlanUiState` + `CoursePlanRepository` to `:core`; no separate SelectionViewModel. Web provides a localStorage `CoursePlanRepository` that saves on every toggle (as a Share Code, under Lite's key). Diff behaviour against Lite's `course_selection_controller.dart` and its test. Rename `CoursePlanDraftStore` → `SelectionStore` later, in its own PR. Fix the hard-coded semester `"115-1"` (read `semester.txt` like Lite).
    - Done, with one correction: Lite doesn't read `semester.txt` (the sync workflow deletes it before publishing). It hard-codes `courseDataSemester = '115-2'`. Decision: one `CURRENT_SEMESTER` constant in `:core` (`domain/model/CurrentSemester.kt`), bumped by hand each Semester, used by both view models, the iOS bridge and Swift (`CurrentSemesterKt.CURRENT_SEMESTER`). Native moved from 115-1 to 115-2, so `BundledAcademicTermRepository` gained 115-2 (2027-02-15 to 2027-06-06, from NCU's 115 calendar).
-   - Left for Step 5: Lite saves on every toggle, so the web screen calls `savePlan()` after `toggleCourse()`. Lite stores only Serial Nos (as a Share Code), so the localStorage `CoursePlanRepository` resolves them to courses through `CourseRepository`, dropping any the catalog no longer has.
+   - Correction (found in Step 5): Lite does **not** save on every toggle. A toggle marks the Selection unsaved, 儲存 stores it, 還原 brings back the stored one, a shared link opens as a 預覽 that only 儲存 keeps, and 分享 is off while there are unsaved changes. Native Compose also saves explicitly (the app bar's 儲存). So the draft store now tracks `hasUnsavedChanges` and `isPreview`, and `CoursePlanViewModel` gained `previewSharedCourses` and `discardChanges`.
+   - Lite stores only Serial Nos (as a Share Code), so the localStorage `CoursePlanRepository` resolves them to courses through `CourseRepository`, dropping any the catalog no longer has.
 4. **Settings split**: `AppSettingsRepository` interface + `AppSettingsViewModel` → core; DataStore impl stays in `:shared`.
    - Done. The view model used to catch DataStore's `IOException`, so `:core` now has `SettingsWriteException`: repositories throw it when the store can't be written (the DataStore one wraps `IOException`; the web one will wrap localStorage quota errors).
 5-UI. **Web UI decisions** (after the first spike):
@@ -63,7 +64,25 @@ magic-pinecone-lite is a Flutter web app (course search, course detail, timetabl
    | `SettingsScreen` (`RadioButton`s) | `m3e-radio-group` | `m3e-bottom-sheet` | `m3e-dialog` |
    | `CircularProgressIndicator` | `m3e-circular-progress-indicator` | same | same |
 5a. **M3E spike** (throwaway, before the real screens): Compose HTML page containing the M3E search field, button group, chips, bottom sheet, nav bar and list, themed from tokens. Check on a real iPhone (Safari): typing, Chinese IME, the keyboard pushing the sheet up, scroll. Record bundle size (gz). Decide fallbacks per component, then write the `Mpc*` wrappers.
+   - Done (branch `spike/m3e`, not merged). Bundle 591 KB gz against Flutter Lite's 875 KB. Fixes found on the iPhone, now in `:webApp`:
+     - `renderComposable` appends to `#root`, so the static skeleton must be removed first or it stays under the app.
+     - M3E toggle buttons flip themselves on click; re-tapping the selected tab left none selected.
+     - M3E gives disabled text buttons a container, and its badge `for` anchoring lands outside the search bar.
+     - Segmented buttons need equal-width segments, and sheets open at content height (`detents="fit"`), matching Compose.
+     - On dynamic values, `x.asDynamic()` compiles to a JS call and throws; use the dynamic value directly.
 5. **`:webApp`** (Kotlin/JS, `org.jetbrains.compose.html:html-core`, ktor-client-js, `npm("@m3e/web")` pinned): in-memory `CourseRepository`, localStorage `SelectionStore` (same key as `course_selection_storage_web.dart`) and settings, share-URL read and clean (mirror `course_share_url_cleaner_web.dart`). Screens: search using a native `<input type="search">`, local/advanced/class-time filters, course detail, Timetable, settings. Design tokens become CSS variables generated from the `:core` token values.
+   - First pass done:
+     - Module layout: `ui/mpc` holds the M3E imports and the `Mpc*` wrappers, the only code that names M3E elements. `data` holds `WebCourseRepository` (catalog in memory, one download per Semester), `LocalStorageCoursePlanRepository` (Lite's key and format), `LocalStorageSettingsRepository` and `BrowserShareLink`.
+     - Flows: search, filters, the course card, Lite's save / 還原 / 預覽 / 分享 flow, other-Semester links refused, and settings persisted (Lite kept them in memory, so there's nothing to migrate).
+     - `:core` gained `installCourseJson()` and the course card's text helpers, now shared with `:shared`.
+     - A Playwright smoke test (outside the repo for now) covers those flows. Bundle 608 KB gz.
+     - Share links copy over plain http too (falls back from `navigator.clipboard` to a selection copy).
+   - Still to do:
+     - 老師 / 系所 / 學院 and class-time filter pickers.
+     - Timetable: conflict count (衝堂, needs a `:core` function with tests), colours by course type or shuffled (`TimetableColorMode`), overlapping courses in one slot.
+     - Course detail from `fetchCourseDetail`.
+     - Design tokens from `:core` as CSS variables (the theme is M3E's seed-blue scheme for now).
+     - Lite's icons and manifest.
 6a. **CI baseline** (before adding web): use `gh run list/view --json` on `build.yml` to get per-job and per-step durations for recent PR runs (Android, iOS on macOS: Kotlin/Native + xcodebuild), plus a `--scan` or `--profile` run of the slowest Gradle step. Report the numbers and the candidate fixes to the user, who picks. Candidates: path filters with always-reporting required checks (must stay compatible with `.github/rulesets/main-required-checks.json` / `docs/ci.md`), caching `~/.konan` and the Kotlin/JS yarn/node store, the `setup-gradle` cache provider (currently `basic`), a separate Ubuntu web job.
 6. **CI**: mpc-compose workflow builds `:webApp:jsBrowserDistribution` (preview artifact). At cutover it deploys to magic-pinecone-lite Pages through a deploy token.
 7. **Cutover**: check parity against the Lite feature list, switch Pages, delete the Flutter `app/` and its workflows from the lite repo (pipeline and data branches stay), update both READMEs.

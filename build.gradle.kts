@@ -26,6 +26,7 @@ val ktlintCheck by tasks.registering {
 
     dependsOn(
         ":core:ktlintCheck",
+        ":webApp:ktlintCheck",
         ":shared:ktlintCheck",
         ":androidApp:ktlintCheck",
     )
@@ -63,6 +64,7 @@ tasks.named("check") {
 
     dependsOn(
         ":core:check",
+        ":webApp:check",
         ":core:detektMainAndroid",
         ":core:detektHostTestAndroid",
         ":shared:check",
