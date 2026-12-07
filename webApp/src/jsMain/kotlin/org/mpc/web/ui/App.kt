@@ -13,6 +13,7 @@ import org.jetbrains.compose.web.dom.Div
 import org.mpc.domain.model.AppThemeMode
 import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CourseSummary
+import org.mpc.domain.model.CourseType
 import org.mpc.domain.repository.CourseRepository
 import org.mpc.domain.share.ShareCode
 import org.mpc.presentation.state.CoursePlanUiState
@@ -119,14 +120,22 @@ internal fun App(viewModels: AppViewModels) {
         var lastCourse by remember { mutableStateOf<CourseSummary?>(null) }
         detailsCourse?.let { lastCourse = it }
         val course = lastCourse
-        MpcSheet(open = detailsCourse != null, onClose = { detailsCourse = null }, title = course?.title.orEmpty()) {
+        MpcSheet(
+            open = detailsCourse != null,
+            onClose = { detailsCourse = null },
+            title = course?.title.orEmpty(),
+            badge = course?.courseType?.takeIf { it != CourseType.UNKNOWN }?.description,
+            wide = true,
+        ) {
             if (course != null) {
                 CourseDetailsContent(
                     course = course,
                     courseRepository = viewModels.courses,
                     isSelected = course.serialNo in selected,
                     canEditPlan = draft != null,
-                ) { toggle(course) }
+                    onToggle = { toggle(course) },
+                    onClose = { detailsCourse = null },
+                )
             }
         }
     }

@@ -255,6 +255,7 @@ internal object WebStyles : StyleSheet() {
         "m3e-dialog.wide" style {
             property("--m3e-dialog-max-width", "880px")
             property("--m3e-dialog-min-width", "min(880px, calc(100vw - 48px))")
+            property("--m3e-dialog-max-height", "calc(100dvh - 64px)")
         }
         // CourseFilterSheet: 篩選 and 時段 side by side in the wide dialog, tabs on phones.
         ".filter-panes" style {
@@ -456,6 +457,54 @@ internal object WebStyles : StyleSheet() {
             property("font-weight", "500")
             property("text-decoration", "none")
             property("padding", "4px 0")
+        }
+        ".sheet-title" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "12px")
+            property("min-width", "0")
+        }
+        // Lite's course dialog: facts on the left, the syllabus scrolling on its own on the right.
+        ".details-columns" style {
+            property("display", "grid")
+            property("grid-template-columns", "minmax(0, 2fr) minmax(0, 3fr)")
+            property("gap", "24px")
+        }
+        ".details-facts, .details-syllabus" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("max-height", "min(720px, calc(100dvh - 250px))")
+            property("overflow-y", "auto")
+        }
+        ".details-facts" style { property("gap", "16px") }
+        ".details-syllabus" style {
+            property("gap", "20px")
+            property("padding-left", "24px")
+            property("border-left", "1px solid var(--md-sys-color-outline-variant)")
+        }
+        ".details-syllabus .detail-section" style {
+            property("padding", "0")
+            property("background", "none")
+        }
+        ".details-syllabus .group-title" style {
+            property("font-size", "14px")
+            property("color", "var(--md-sys-color-primary)")
+        }
+        ".details-syllabus .muted" style { property("color", "var(--md-sys-color-on-surface)") }
+        ".icon-fact" style {
+            property("display", "flex")
+            property("gap", "16px")
+            property("align-items", "flex-start")
+        }
+        ".icon-fact .muted" style { property("font-size", "14px") }
+        ".icon-fact-value" style {
+            property("font-weight", "600")
+            property("overflow-wrap", "anywhere")
+        }
+        ".dialog-footer" style {
+            property("display", "flex")
+            property("justify-content", "flex-end")
+            property("gap", "12px")
         }
         // Compose pins 加入/移除 under the scrolling syllabus.
         ".sheet-footer" style {
