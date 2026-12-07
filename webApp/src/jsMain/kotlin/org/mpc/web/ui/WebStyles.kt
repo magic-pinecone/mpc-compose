@@ -522,10 +522,14 @@ internal object WebStyles : StyleSheet() {
             property("display", "inline-flex")
             property("align-items", "center")
             property("gap", "10px")
+            property("font-weight", "600")
         }
         ".app-logo" style {
             property("height", "30px")
             property("width", "auto")
+            // The pinecone's body is in the lower part of the image, under a thin stem; centring the box leaves the
+            // body looking low, so lift it until the body is level with the text.
+            property("transform", "translateY(-3px)")
         }
         ".app-bar-actions" style {
             property("display", "flex")
