@@ -11,6 +11,7 @@ import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.placeholder
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.ElementScope
+import org.jetbrains.compose.web.dom.Img
 import org.jetbrains.compose.web.dom.Input
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
@@ -56,10 +57,18 @@ internal fun MpcTheme(
 @Composable
 internal fun MpcAppBar(
     title: String,
+    logo: String? = null,
     trailing: @Composable () -> Unit,
 ) {
     M3e("m3e-app-bar") {
-        Span({ attr("slot", "title") }) { Text(title) }
+        Span({
+            attr("slot", "title")
+            classes("app-title")
+        }) {
+            // Decorative: the title already names the app.
+            logo?.let { Img(it, alt = "", attrs = { classes("app-logo") }) }
+            Text(title)
+        }
         Span({
             attr("slot", "trailing")
             classes("app-bar-actions")

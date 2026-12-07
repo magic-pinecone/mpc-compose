@@ -79,7 +79,7 @@ internal fun App(viewModels: AppViewModels) {
 
     MpcTheme(settings.themeMode.scheme()) {
         Div({ classes("app") }) {
-            MpcAppBar("神奇松果 Lite") {
+            MpcAppBar("神奇松果 Lite", logo = "icons/logo.png") {
                 // Android's app bar: 儲存 sits next to settings, so it's reachable from both tabs.
                 MpcButton("儲存", viewModels.plan::savePlan, enabled = draft?.canSaveOrDiscard == true)
                 MpcIconButton("settings", "設定", { showsSettings = true })

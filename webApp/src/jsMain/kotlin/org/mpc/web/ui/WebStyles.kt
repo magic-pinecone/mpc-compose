@@ -518,6 +518,21 @@ internal object WebStyles : StyleSheet() {
             property("background", "var(--m3e-sheet-surface, var(--md-sys-color-surface-container-low))")
         }
         "m3e-dialog .sheet-footer" style { property("--m3e-sheet-surface", "var(--md-sys-color-surface-container-high)") }
+        ".app-title" style {
+            property("display", "inline-flex")
+            property("align-items", "center")
+            property("gap", "10px")
+        }
+        ".app-logo" style {
+            property("height", "30px")
+            property("width", "auto")
+        }
+        ".icon-credit" style { property("margin-top", "8px") }
+        ".credit-logo" style {
+            property("height", "24px")
+            property("width", "24px")
+            property("object-fit", "contain")
+        }
         ".app-bar-actions" style {
             property("display", "flex")
             property("align-items", "center")
