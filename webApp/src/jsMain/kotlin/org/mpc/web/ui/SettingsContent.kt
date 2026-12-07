@@ -24,7 +24,6 @@ internal fun SettingsContent(
 ) {
     Div({ classes("sheet-body") }) {
         Div({ classes("section-label") }) { Text("外觀") }
-        Div({ classes("muted") }) { Text("選擇 App 使用系統、淺色或深色配色。") }
         MpcRadioGroup(
             name = "theme",
             choices = AppThemeMode.entries,
@@ -34,7 +33,6 @@ internal fun SettingsContent(
             onSelect = viewModel::setThemeMode,
         )
         Div({ classes("section-label") }) { Text("課表配色") }
-        Div({ classes("muted") }) { Text("選擇課表中課程的配色方式。") }
         MpcRadioGroup(
             name = "colors",
             choices = TimetableColorMode.entries,
