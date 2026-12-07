@@ -45,8 +45,11 @@ import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseTime
 import org.mpc.domain.model.CourseType
 import org.mpc.domain.model.PasswordCardType
-import org.mpc.presentation.formatting.creditLabel
+import org.mpc.presentation.formatting.departmentText
+import org.mpc.presentation.formatting.enrollmentText
+import org.mpc.presentation.formatting.primaryMetadataText
 import org.mpc.presentation.formatting.scheduleDescription
+import org.mpc.presentation.formatting.selectionActionDescription
 import org.mpc.presentation.icon.apartment
 import org.mpc.presentation.icon.groups
 import org.mpc.presentation.icon.key
@@ -297,27 +300,6 @@ private fun CourseInfoBadge(
 /*
     Some helper function to give the information on the card
  */
-private fun CourseSummary.selectionActionDescription(isSelected: Boolean): String = if (isSelected) {
-    "從課表移除 $title"
-} else {
-    "加入課表 $title"
-}
-
-private fun CourseSummary.primaryMetadataText(): String {
-    val instructorText = teachers.filter { it.isNotBlank() }.joinToString("、").ifBlank { "未提供授課教師" }
-    return listOf(classNo, "${credit.creditLabel()} 學分", instructorText)
-        .filter { it.isNotBlank() }
-        .joinToString(" · ")
-}
-
-private fun CourseSummary.departmentText(): String = "$collegeName / $departmentName"
-
-private fun CourseSummary.enrollmentText(): String = if (waitCnt > 0) {
-    "$admitCnt / $limitCnt · 候補 $waitCnt"
-} else {
-    "$admitCnt / $limitCnt"
-}
-
 private fun CourseSummary.passwordText(): String = passwordCard.description
 
 @Composable
