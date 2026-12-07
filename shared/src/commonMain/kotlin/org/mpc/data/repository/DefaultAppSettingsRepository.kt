@@ -2,6 +2,7 @@ package org.mpc.data.repository
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.IOException
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -18,6 +19,7 @@ import org.mpc.domain.model.AppThemeMode
 import org.mpc.domain.model.PortalAuthenticationMode
 import org.mpc.domain.model.TimetableColorMode
 import org.mpc.domain.repository.AppSettingsRepository
+import org.mpc.domain.repository.SettingsWriteException
 
 @ContributesBinding(AppScope::class)
 @Inject
@@ -36,21 +38,23 @@ internal class DefaultAppSettingsRepository(
         .distinctUntilChanged()
 
     override suspend fun setThemeMode(themeMode: AppThemeMode) {
-        dataStore.edit { preferences ->
-            preferences[themeModeKey] = themeMode.name
-        }
+        dataStore.writeOrFail { preferences -> preferences[themeModeKey] = themeMode.name }
     }
 
     override suspend fun setPortalAuthenticationMode(authenticationMode: PortalAuthenticationMode) {
-        dataStore.edit { preferences ->
-            preferences[portalAuthenticationModeKey] = authenticationMode.name
-        }
+        dataStore.writeOrFail { preferences -> preferences[portalAuthenticationModeKey] = authenticationMode.name }
     }
 
     override suspend fun setTimetableColorMode(colorMode: TimetableColorMode) {
-        dataStore.edit { preferences ->
-            preferences[timetableColorModeKey] = colorMode.name
-        }
+        dataStore.writeOrFail { preferences -> preferences[timetableColorModeKey] = colorMode.name }
+    }
+}
+
+private suspend fun DataStore<Preferences>.writeOrFail(transform: suspend (MutablePreferences) -> Unit) {
+    try {
+        edit(transform)
+    } catch (cause: IOException) {
+        throw SettingsWriteException(cause)
     }
 }
 

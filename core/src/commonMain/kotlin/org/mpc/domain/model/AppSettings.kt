@@ -1,22 +1,22 @@
 package org.mpc.domain.model
 
-enum class AppThemeMode {
+public enum class AppThemeMode {
     SYSTEM,
     LIGHT,
     DARK,
 }
 
-enum class PortalAuthenticationMode {
+public enum class PortalAuthenticationMode {
     SECURE_CREDENTIALS,
     MANUAL_PORTAL,
 }
 
-enum class TimetableColorMode {
+public enum class TimetableColorMode {
     CATEGORY,
     SHUFFLED,
 }
 
-data class AppSettings(
+public data class AppSettings(
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val portalAuthenticationMode: PortalAuthenticationMode = PortalAuthenticationMode.MANUAL_PORTAL,
     val timetableColorMode: TimetableColorMode = TimetableColorMode.CATEGORY,
