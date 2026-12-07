@@ -78,15 +78,18 @@ public fun CourseTypeDto.toDomain(): CourseType = when (this) {
 
 public fun CourseDetailDto.toDomain(): CourseDetail = CourseDetail(
     serialNo = serialNo,
-    objectives = objectives,
-    content = content,
-    books = books,
-    teachingMethod = teachingMethod,
-    gradingPolicy = gradingPolicy,
-    distributionConditions = distributionConditions.map { it.toDomain() },
+    objectives = objectives.orEmpty(),
+    content = content.orEmpty(),
+    books = books.orEmpty(),
+    teachingMethod = teachingMethod.orEmpty(),
+    gradingPolicy = gradingPolicy.orEmpty(),
+    distributionConditions = distributionConditions.orEmpty()
+        .map { it.toDomain() }
+        .filter { it.rule.isNotBlank() },
 )
 
+// A condition without a priority sorts after the numbered ones.
 public fun DistributionConditionDto.toDomain(): DistributionCondition = DistributionCondition(
-    priority = priority,
-    rule = rule,
+    priority = priority ?: Int.MAX_VALUE,
+    rule = rule.orEmpty().trim(),
 )

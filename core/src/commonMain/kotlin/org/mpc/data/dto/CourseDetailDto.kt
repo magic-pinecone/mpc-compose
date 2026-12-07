@@ -18,19 +18,20 @@ import kotlinx.serialization.Serializable
   ]
 }
  */
+// The scraper writes null for a section the course page leaves out, so every section is optional, as in Lite.
 @Serializable
 public data class CourseDetailDto(
     val serialNo: String,
-    val objectives: String,
-    val content: String,
-    val books: String,
-    val teachingMethod: String,
-    val gradingPolicy: String,
-    val distributionConditions: List<DistributionConditionDto>,
+    val objectives: String? = null,
+    val content: String? = null,
+    val books: String? = null,
+    val teachingMethod: String? = null,
+    val gradingPolicy: String? = null,
+    val distributionConditions: List<DistributionConditionDto>? = null,
 )
 
 @Serializable
 public data class DistributionConditionDto(
-    val priority: Int,
-    val rule: String,
+    val priority: Int? = null,
+    val rule: String? = null,
 )

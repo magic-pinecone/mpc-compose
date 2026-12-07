@@ -199,11 +199,15 @@ private fun Syllabus(
     DetailSection("教科書", detail.books)
     DetailSection("教學方式", detail.teachingMethod)
     DetailSection("評量方式", detail.gradingPolicy)
-    DistributionConditions(detail.distributionConditions)
-    val isEmpty = listOf(detail.objectives, detail.content, detail.books, detail.teachingMethod, detail.gradingPolicy)
+    val hasNoSyllabus = listOf(detail.objectives, detail.content, detail.books, detail.teachingMethod, detail.gradingPolicy)
         .all(String::isBlank) &&
         detail.distributionConditions.isEmpty()
-    if (isEmpty) Div({ classes("muted") }) { Text("目前沒有課程大綱資料。") }
+    // With no syllabus at all, 分發條件「無」 would claim there are no restrictions; we just don't know.
+    if (hasNoSyllabus) {
+        Div({ classes("muted") }) { Text("目前沒有課程大綱資料。") }
+    } else {
+        DistributionConditions(detail.distributionConditions)
+    }
 }
 
 @Composable

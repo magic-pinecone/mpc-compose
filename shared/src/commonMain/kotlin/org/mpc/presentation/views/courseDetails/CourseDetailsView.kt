@@ -170,18 +170,20 @@ fun CourseDetailsView(
                 item(key = "grading-policy") {
                     DetailSection("評量方式", detail.gradingPolicy)
                 }
-                item(key = "distribution-conditions") {
-                    DistributionConditionsSection(detail.distributionConditions)
+                val hasNoSyllabus = listOf(
+                    detail.objectives,
+                    detail.content,
+                    detail.books,
+                    detail.teachingMethod,
+                    detail.gradingPolicy,
+                ).all(String::isBlank) && detail.distributionConditions.isEmpty()
+                // With no syllabus at all, 分發條件「無」 would claim there are no restrictions; we just don't know.
+                if (!hasNoSyllabus) {
+                    item(key = "distribution-conditions") {
+                        DistributionConditionsSection(detail.distributionConditions)
+                    }
                 }
-                if (
-                    listOf(
-                        detail.objectives,
-                        detail.content,
-                        detail.books,
-                        detail.teachingMethod,
-                        detail.gradingPolicy,
-                    ).all(String::isBlank) && detail.distributionConditions.isEmpty()
-                ) {
+                if (hasNoSyllabus) {
                     item(key = "empty-syllabus") {
                         Text(
                             text = "目前沒有課程大綱資料。",
