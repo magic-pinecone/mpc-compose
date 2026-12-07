@@ -63,6 +63,8 @@ tasks.named("check") {
 
     dependsOn(
         ":core:check",
+        ":core:detektMainAndroid",
+        ":core:detektHostTestAndroid",
         ":shared:check",
         ":shared:detektMainAndroid",
         ":shared:detektHostTestAndroid",

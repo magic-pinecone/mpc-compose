@@ -4,6 +4,11 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodedPath
 
+private const val LITE_PATH = "/magic-pinecone-lite"
+private const val CODE_PARAM = "c"
+private const val SEMESTER_PARAM = "s"
+private const val PRODUCTION_ORIGIN = "https://magic-pinecone.github.io"
+
 /**
  * Share links in Lite's format: `https://magic-pinecone.github.io/magic-pinecone-lite?s=<semester>&c=<code>`.
  *
@@ -11,10 +16,6 @@ import io.ktor.http.encodedPath
  * something in the Semester it was made for.
  */
 public object ShareLink {
-    private const val PATH = "/magic-pinecone-lite"
-    private const val CODE_PARAM = "c"
-    private const val SEMESTER_PARAM = "s"
-    private const val PRODUCTION_ORIGIN = "https://magic-pinecone.github.io"
     private val localHosts = setOf("localhost", "127.0.0.1", "::1", "[::1]", "")
 
     /** The link to share [code] for [semester] from the page at [currentUrl]; local dev pages link to production. */
@@ -27,7 +28,7 @@ public object ShareLink {
         val base = if (current.host in localHosts) Url(PRODUCTION_ORIGIN) else current
         return URLBuilder(base)
             .apply {
-                encodedPath = PATH
+                encodedPath = LITE_PATH
                 parameters.clear()
                 parameters.append(SEMESTER_PARAM, semester)
                 parameters.append(CODE_PARAM, code)

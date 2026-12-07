@@ -2,6 +2,15 @@ package org.mpc.domain.share
 
 import org.mpc.domain.model.CourseSerialNo
 
+/** The most courses one Share Code can hold. */
+public const val MAX_SHARED_COURSES: Int = 255
+
+private const val SERIAL_BITS = 17
+private const val COUNT_BITS = 8
+private const val MAX_SERIAL = (1 shl SERIAL_BITS) - 1
+private const val SERIAL_DIGITS = 5
+private const val BASE62_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
 /**
  * The one Share Code format, shared with Lite: codes Lite has already issued must keep decoding.
  *
@@ -9,18 +18,10 @@ import org.mpc.domain.model.CourseSerialNo
  * It carries no Semester; the share link does.
  */
 public object ShareCode {
-    public const val MAX_COURSES: Int = 255
-
-    private const val SERIAL_BITS = 17
-    private const val COUNT_BITS = 8
-    private const val MAX_SERIAL = (1 shl SERIAL_BITS) - 1
-    private const val SERIAL_DIGITS = 5
-    private const val ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-
-    /** @throws IllegalArgumentException for more than [MAX_COURSES] courses or a Serial No that isn't a 17-bit number. */
+    /** @throws IllegalArgumentException for more than [MAX_SHARED_COURSES] courses or a Serial No that isn't a 17-bit number. */
     public fun encode(serialNos: Iterable<CourseSerialNo>): String {
         val serials = serialNos.map { parseSerialNo(it.value) }
-        require(serials.size <= MAX_COURSES) { "Only up to $MAX_COURSES courses can be shared." }
+        require(serials.size <= MAX_SHARED_COURSES) { "Only up to $MAX_SHARED_COURSES courses can be shared." }
 
         val bits = BooleanArray(COUNT_BITS + serials.size * SERIAL_BITS)
         writeBits(bits, 0, COUNT_BITS, serials.size)
@@ -37,18 +38,17 @@ public object ShareCode {
         val binary = base62ToBinary(trimmed)
 
         // Lite decodes by trying each count in turn; keep the same rule so every code it accepts still decodes.
-        for (count in 0..MAX_COURSES) {
-            val bitLength = COUNT_BITS + count * SERIAL_BITS
-            if (binary.length > bitLength) continue
-            val candidate = binary.padStart(bitLength, '0')
-            if (candidate.substring(0, COUNT_BITS).toInt(radix = 2) != count) continue
-            return List(count) { index ->
-                val start = COUNT_BITS + index * SERIAL_BITS
-                val serial = candidate.substring(start, start + SERIAL_BITS).toInt(radix = 2)
-                CourseSerialNo(serial.toString().padStart(SERIAL_DIGITS, '0'))
-            }
+        val count =
+            (0..MAX_SHARED_COURSES).firstOrNull { count ->
+                val bitLength = COUNT_BITS + count * SERIAL_BITS
+                binary.length <= bitLength && binary.padStart(bitLength, '0').take(COUNT_BITS).toInt(radix = 2) == count
+            } ?: throw IllegalArgumentException("Share code is malformed.")
+        val bits = binary.padStart(COUNT_BITS + count * SERIAL_BITS, '0')
+        return List(count) { index ->
+            val start = COUNT_BITS + index * SERIAL_BITS
+            val serial = bits.substring(start, start + SERIAL_BITS).toInt(radix = 2)
+            CourseSerialNo(serial.toString().padStart(SERIAL_DIGITS, '0'))
         }
-        throw IllegalArgumentException("Share code is malformed.")
     }
 
     private fun parseSerialNo(serialNo: String): Int {
@@ -75,23 +75,23 @@ public object ShareCode {
             var carry = if (bit) 1 else 0
             for (index in digits.indices) {
                 val doubled = digits[index] * 2 + carry
-                digits[index] = doubled % ALPHABET.length
-                carry = doubled / ALPHABET.length
+                digits[index] = doubled % BASE62_ALPHABET.length
+                carry = doubled / BASE62_ALPHABET.length
             }
             if (carry > 0) digits += carry
         }
         if (digits.isEmpty()) return "0"
-        return digits.asReversed().joinToString("") { ALPHABET[it].toString() }
+        return digits.asReversed().joinToString("") { BASE62_ALPHABET[it].toString() }
     }
 
     /** The code's value in binary, without leading zeros ("0" for zero). */
     private fun base62ToBinary(code: String): String {
         val bits = mutableListOf<Int>() // least significant first
         for (char in code) {
-            var carry = ALPHABET.indexOf(char)
+            var carry = BASE62_ALPHABET.indexOf(char)
             require(carry >= 0) { "Share code is not base62." }
             for (index in bits.indices) {
-                val value = bits[index] * ALPHABET.length + carry
+                val value = bits[index] * BASE62_ALPHABET.length + carry
                 bits[index] = value and 1
                 carry = value shr 1
             }

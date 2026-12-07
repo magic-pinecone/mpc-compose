@@ -41,6 +41,8 @@ jobs:
         run: >-
           ./gradlew
           ktlintCheck
+          :core:detektMainAndroid
+          :core:detektHostTestAndroid
           :shared:detektMainAndroid
           :shared:detektHostTestAndroid
           :androidApp:detektDebug

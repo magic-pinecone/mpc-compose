@@ -41,6 +41,8 @@ jobs:
       - name: Run Android build and tests
         run: >-
           ./gradlew
+          :core:testAndroidHostTest
+          :core:jsTest
           :shared:testAndroidHostTest
           :androidApp:testDebugUnitTest
           :androidApp:lintDebug
@@ -93,6 +95,7 @@ jobs:
       - name: Run iOS simulator tests
         run: >-
           ./gradlew
+          :core:iosSimulatorArm64Test
           :shared:iosSimulatorArm64Test
           --no-daemon
           --stacktrace
@@ -117,8 +120,8 @@ jobs:
         with:
           name: ios-reports
           path: |
-            shared/build/test-results/iosSimulatorArm64Test/**/*.xml
-            shared/build/reports/tests/iosSimulatorArm64Test/**
+            */build/test-results/iosSimulatorArm64Test/**/*.xml
+            */build/reports/tests/iosSimulatorArm64Test/**
             ${{ runner.temp }}/Build-iOS.log
             ${{ runner.temp }}/Build-iOS.xcresult
           if-no-files-found: ignore
