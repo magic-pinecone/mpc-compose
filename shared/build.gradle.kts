@@ -55,6 +55,8 @@ kotlin {
             baseName = "Shared"
             isStatic = buildType != NativeBuildType.DEBUG
             export("com.mohamedrejeb.calf:calf-ui:${libs.versions.calf.get()}")
+            // Keep Swift names for course types unchanged now that they live in :core.
+            export(projects.core)
         }
     }
 
@@ -94,6 +96,7 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
         commonMain.dependencies {
+            api(projects.core)
             api(libs.calf.ui)
             api(libs.calf.webview)
             implementation(libs.compose.runtime)

@@ -16,6 +16,8 @@ plugins {
     alias(libs.plugins.detekt) apply false
     alias(libs.plugins.ktlint) apply false
     alias(libs.plugins.testBalloon) apply false
+    // Kotlin/JS applies `base` to the root project, so the root `check` must come from it rather than be registered here.
+    base
 }
 
 val ktlintCheck by tasks.registering {
@@ -23,6 +25,7 @@ val ktlintCheck by tasks.registering {
     description = "Runs ktlint checks for all Kotlin modules."
 
     dependsOn(
+        ":core:ktlintCheck",
         ":shared:ktlintCheck",
         ":androidApp:ktlintCheck",
     )
@@ -55,11 +58,11 @@ val swiftLint by tasks.registering(Exec::class) {
     )
 }
 
-tasks.register("check") {
-    group = "verification"
+tasks.named("check") {
     description = "Runs all project verification checks."
 
     dependsOn(
+        ":core:check",
         ":shared:check",
         ":shared:detektMainAndroid",
         ":shared:detektHostTestAndroid",

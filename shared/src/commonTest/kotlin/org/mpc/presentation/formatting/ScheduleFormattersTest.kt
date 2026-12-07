@@ -3,13 +3,31 @@ package org.mpc.presentation.formatting
 import de.infix.testBalloon.framework.core.testSuite
 import org.mpc.domain.model.CourseDay
 import org.mpc.domain.model.CoursePeriod
+import org.mpc.domain.model.CourseSerialNo
+import org.mpc.domain.model.CourseSummary
+import org.mpc.domain.model.CourseTime
+import org.mpc.domain.model.CourseType
+import org.mpc.domain.model.PasswordCardType
 import org.mpc.domain.schedule.ClassMeeting
 import org.mpc.domain.schedule.UpcomingMeeting
-import org.mpc.domain.schedule.at
-import org.mpc.domain.schedule.scheduleCourse
 import kotlin.test.assertEquals
 
-private val course = scheduleCourse("10001", "微積分", *at(CourseDay.MONDAY, CoursePeriod.ONE))
+private val course = CourseSummary(
+    serialNo = CourseSerialNo("10001"),
+    classNo = "01",
+    title = "微積分",
+    credit = 3.0,
+    passwordCard = PasswordCardType.NONE,
+    teachers = emptyList(),
+    classTimes = listOf(CourseTime(CourseDay.MONDAY, CoursePeriod.ONE)),
+    limitCnt = 50,
+    admitCnt = 0,
+    waitCnt = 0,
+    collegeName = "理學院",
+    departmentName = "數學系",
+    courseType = CourseType.REQUIRED,
+    detailUrl = "",
+)
 
 private fun meeting(
     day: CourseDay,

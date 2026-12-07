@@ -86,7 +86,7 @@ private fun CourseSearchUiState.toCatalogSnapshot(): CourseCatalogSnapshot {
         suggestions = suggestions,
         filterOptions = filterOptions,
     )
-    return when (result) {
+    return when (val result = result) {
         CourseSearchResultUiState.Loading -> base
 
         is CourseSearchResultUiState.Success -> base.copy(courses = result.result.courses, isLoading = false)
