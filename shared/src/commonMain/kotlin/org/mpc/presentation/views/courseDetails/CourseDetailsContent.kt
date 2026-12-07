@@ -14,12 +14,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
-import kotlinx.coroutines.CancellationException
-import org.mpc.domain.model.CourseDetail
-import org.mpc.domain.model.CourseSerialNo
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.repository.CourseRepository
+import org.mpc.presentation.state.CourseDetailsLoadState
 import org.mpc.presentation.state.CoursePlanUiState
+import org.mpc.presentation.state.courseDetailsLoadStates
 import org.mpc.presentation.viewModel.CoursePlanViewModel
 
 @Composable
@@ -98,71 +97,12 @@ private fun rememberCourseDetailsLoadState(
     var retryRequest by remember(semester, serialNumber) { mutableIntStateOf(0) }
 
     LaunchedEffect(semester, serialNumber, initialSummary, retryRequest) {
-        var summary = initialSummary ?: (loadState as? CourseDetailsLoadState.Content)?.summary
-        if (summary == null) {
-            loadState = CourseDetailsLoadState.Loading
-            summary = loadCourseSummary(courseRepository, semester, serialNumber)
-        }
-
-        if (summary == null) {
-            loadState = CourseDetailsLoadState.Unavailable
-            return@LaunchedEffect
-        }
-
-        loadState = CourseDetailsLoadState.Content(summary = summary)
-        loadState = loadCourseDetails(courseRepository, semester, serialNumber, summary)
+        // A retry keeps the summary it already has and only reloads what failed.
+        val knownSummary = initialSummary ?: (loadState as? CourseDetailsLoadState.Content)?.summary
+        courseRepository
+            .courseDetailsLoadStates(semester, serialNumber, knownSummary)
+            .collect { loadState = it }
     }
 
     return loadState to { retryRequest++ }
-}
-
-private suspend fun loadCourseSummary(
-    courseRepository: CourseRepository,
-    semester: String,
-    serialNumber: String,
-): CourseSummary? = try {
-    courseRepository
-        .fetchCoursesBySerialNo(
-            semester = semester,
-            serialNos = listOf(CourseSerialNo(serialNumber)),
-        ).courses
-        .singleOrNull()
-} catch (cause: CancellationException) {
-    throw cause
-} catch (_: Exception) {
-    null
-}
-
-private suspend fun loadCourseDetails(
-    courseRepository: CourseRepository,
-    semester: String,
-    serialNumber: String,
-    summary: CourseSummary,
-): CourseDetailsLoadState.Content = try {
-    CourseDetailsLoadState.Content(
-        summary = summary,
-        detail = courseRepository.fetchCourseDetail(semester, serialNumber),
-        isLoading = false,
-    )
-} catch (cause: CancellationException) {
-    throw cause
-} catch (_: Exception) {
-    CourseDetailsLoadState.Content(
-        summary = summary,
-        isLoading = false,
-        supplementalLoadFailed = true,
-    )
-}
-
-private sealed interface CourseDetailsLoadState {
-    data object Loading : CourseDetailsLoadState
-
-    data object Unavailable : CourseDetailsLoadState
-
-    data class Content(
-        val summary: CourseSummary,
-        val detail: CourseDetail? = null,
-        val isLoading: Boolean = true,
-        val supplementalLoadFailed: Boolean = false,
-    ) : CourseDetailsLoadState
 }

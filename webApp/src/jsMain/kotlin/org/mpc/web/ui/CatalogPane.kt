@@ -151,7 +151,7 @@ private fun CourseCard(
                 MpcButton(
                     text = if (isSelected) "移除" else "加入",
                     onClick = onToggle,
-                    variant = if (isSelected) ButtonVariant.TONAL else ButtonVariant.FILLED,
+                    variant = if (isSelected) ButtonVariant.REMOVE else ButtonVariant.FILLED,
                     ariaLabel = course.selectionActionDescription(isSelected),
                     stopPropagation = true,
                 )

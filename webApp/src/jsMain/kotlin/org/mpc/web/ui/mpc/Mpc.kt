@@ -27,11 +27,15 @@ internal fun MpcIcon(
 
 internal enum class ButtonVariant(
     val value: String,
+    val cssClass: String? = null,
 ) {
     FILLED("filled"),
     TONAL("tonal"),
     OUTLINED("outlined"),
     TEXT("text"),
+
+    /** Compose's 移除: tonal on the error container, since removing a course can be undone. */
+    REMOVE("tonal", "remove"),
 }
 
 @Composable
@@ -59,6 +63,7 @@ internal fun MpcButton(
                 onClick()
             },
         ),
+        listOfNotNull(variant.cssClass),
     ) {
         icon?.let { MpcIcon(it, slot = "icon") }
         Text(text)

@@ -251,6 +251,89 @@ internal object WebStyles : StyleSheet() {
             property("flex-direction", "column")
         }
         "m3e-dialog" style { property("--m3e-dialog-max-width", "640px") }
+        "m3e-button.remove" style {
+            property("--m3e-tonal-button-container-color", "var(--md-sys-color-error-container)")
+            property("--m3e-tonal-button-label-text-color", "var(--md-sys-color-on-error-container)")
+            property("--m3e-tonal-button-icon-color", "var(--md-sys-color-on-error-container)")
+        }
+        // CourseDetailsView: grouped fact rows, segmented like ListItemDefaults.segmentedShapes.
+        ".group-title" style {
+            property("font-size", "16px")
+            property("font-weight", "600")
+        }
+        ".syllabus-title" style {
+            property("font-size", "20px")
+            property("font-weight", "600")
+            property("margin-top", "8px")
+        }
+        ".fact-group" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "2px")
+            property("margin-top", "-8px")
+        }
+        ".fact-row" style {
+            property("display", "flex")
+            property("gap", "16px")
+            property("padding", "12px 16px")
+            property("border-radius", "4px")
+            property("background", "var(--md-sys-color-surface-container)")
+            property("font-size", "14px")
+        }
+        ".fact-row:first-child" style {
+            property("border-top-left-radius", "16px")
+            property("border-top-right-radius", "16px")
+        }
+        ".fact-row:last-child" style {
+            property("border-bottom-left-radius", "16px")
+            property("border-bottom-right-radius", "16px")
+        }
+        ".fact-label" style {
+            property("min-width", "76px")
+            property("flex-shrink", "0")
+        }
+        ".fact-value" style {
+            property("flex", "1")
+            property("overflow-wrap", "anywhere")
+        }
+        ".detail-section" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "8px")
+            property("padding", "16px")
+            property("border-radius", "16px")
+            property("background", "var(--md-sys-color-surface-container)")
+        }
+        ".loading-row" style {
+            property("flex-direction", "row")
+            property("align-items", "center")
+            property("gap", "12px")
+        }
+        // Syllabus text keeps the line breaks it was written with.
+        ".multiline" style { property("white-space", "pre-line") }
+        ".condition-row" style {
+            property("display", "flex")
+            property("gap", "12px")
+        }
+        ".condition-index" style { property("font-family", "ui-monospace, monospace") }
+        ".detail-link" style {
+            property("color", "var(--md-sys-color-primary)")
+            property("font-weight", "500")
+            property("text-decoration", "none")
+            property("padding", "4px 0")
+        }
+        // Compose pins 加入/移除 under the scrolling syllabus.
+        ".sheet-footer" style {
+            property("position", "sticky")
+            // The sheet pads its scroll area, so a footer stuck at 0 leaves a strip of text showing beneath it.
+            property("bottom", "-24px")
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("padding", "12px 0 36px")
+            property("margin-bottom", "-24px")
+            property("background", "var(--m3e-sheet-surface, var(--md-sys-color-surface-container-low))")
+        }
+        "m3e-dialog .sheet-footer" style { property("--m3e-sheet-surface", "var(--md-sys-color-surface-container-high)") }
         ".app-bar-actions" style {
             property("display", "flex")
             property("align-items", "center")

@@ -121,7 +121,12 @@ internal fun App(viewModels: AppViewModels) {
         val course = lastCourse
         MpcSheet(open = detailsCourse != null, onClose = { detailsCourse = null }, title = course?.title.orEmpty()) {
             if (course != null) {
-                CourseDetailsContent(course, isSelected = course.serialNo in selected) { toggle(course) }
+                CourseDetailsContent(
+                    course = course,
+                    courseRepository = viewModels.courses,
+                    isSelected = course.serialNo in selected,
+                    canEditPlan = draft != null,
+                ) { toggle(course) }
             }
         }
     }
