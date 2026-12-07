@@ -3,7 +3,6 @@ package org.mpc.web.ui
 import androidx.compose.runtime.Composable
 import org.jetbrains.compose.web.dom.Br
 import org.jetbrains.compose.web.dom.Div
-import org.jetbrains.compose.web.dom.Img
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.mpc.domain.model.AppSettings
@@ -104,11 +103,6 @@ private fun LiteAboutSections() {
                     Text(item)
                 }
             }
-            // The main app's README credits the icon the same way.
-            Div({ classes("status-row", "muted", "icon-credit") }) {
-                Img("icons/logo.png", alt = "", attrs = { classes("credit-logo") })
-                Text("應用程式圖示由吳芮葶設計")
-            }
         }
     }
     LinkSection(
@@ -144,6 +138,9 @@ private fun LiteAboutSections() {
         Text("@GDGoC NCU")
         Br()
         Text("This project is neither affiliated nor endorsed by National Central University.")
+        Br()
+        // The main app's README credits the icon the same way.
+        Text("應用程式圖示由吳芮葶設計")
     }
 }
 

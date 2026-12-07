@@ -527,12 +527,6 @@ internal object WebStyles : StyleSheet() {
             property("height", "30px")
             property("width", "auto")
         }
-        ".icon-credit" style { property("margin-top", "8px") }
-        ".credit-logo" style {
-            property("height", "24px")
-            property("width", "24px")
-            property("object-fit", "contain")
-        }
         ".app-bar-actions" style {
             property("display", "flex")
             property("align-items", "center")
