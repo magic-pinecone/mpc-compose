@@ -7,7 +7,7 @@ import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseTime
 import org.mpc.domain.model.CourseType
 
-data class CourseTimetableBlock(
+public data class CourseTimetableBlock(
     val title: String,
     val serialNo: CourseSerialNo,
     val time: CourseTime,
@@ -15,7 +15,7 @@ data class CourseTimetableBlock(
     val type: CourseType,
 )
 
-internal fun CoursePlan.toTimetableBlocks(): List<CourseTimetableBlock> = selectedCourses.values
+public fun CoursePlan.toTimetableBlocks(): List<CourseTimetableBlock> = selectedCourses.values
     .flatMap(CourseSummary::toTimetableBlocks)
     .sortedWith(
         compareBy(
@@ -25,7 +25,7 @@ internal fun CoursePlan.toTimetableBlocks(): List<CourseTimetableBlock> = select
         ),
     )
 
-internal fun CourseSummary.toTimetableBlocks(): List<CourseTimetableBlock> = classTimes
+public fun CourseSummary.toTimetableBlocks(): List<CourseTimetableBlock> = classTimes
     .asSequence()
     .filter { it.day != CourseDay.UNKNOWN }
     .sortedWith(

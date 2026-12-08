@@ -1,15 +1,32 @@
 package org.mpc.web.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import org.jetbrains.compose.web.css.StyleScope
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.mpc.domain.model.CourseDay
 import org.mpc.domain.model.CoursePeriod
+import org.mpc.domain.model.CoursePlan
 import org.mpc.domain.model.CourseSummary
+import org.mpc.domain.model.TimetableColorMode
 import org.mpc.presentation.formatting.creditLabel
 import org.mpc.presentation.formatting.primaryMetadataText
+import org.mpc.presentation.model.TimetableCourseCategory
+import org.mpc.presentation.model.assignTimetableColorSlots
+import org.mpc.presentation.model.conflictSlotCount
+import org.mpc.presentation.model.shuffledTimetablePaletteIndices
+import org.mpc.presentation.model.timetableCategory
+import org.mpc.presentation.model.toTimetableBlocks
+import org.mpc.presentation.model.toTimetableLanes
 import org.mpc.presentation.state.CoursePlanUiState
+import org.mpc.presentation.theme.MaterialTimetableSwatches
+import org.mpc.presentation.theme.TimetableSwatch
 import org.mpc.web.ui.mpc.ButtonVariant
 import org.mpc.web.ui.mpc.MEDIUM_UP
 import org.mpc.web.ui.mpc.MpcButton
@@ -28,6 +45,8 @@ private const val PREVIEW_HINT = "預覽中，儲存後才會覆蓋本機課表�
 internal fun TimetablePane(
     draft: CoursePlanUiState.Success?,
     hidesWeekend: Boolean,
+    colorMode: TimetableColorMode,
+    isDark: Boolean,
     onOpen: (CourseSummary) -> Unit,
     onShowSelected: () -> Unit,
     onDiscard: () -> Unit,
@@ -53,6 +72,7 @@ internal fun TimetablePane(
                 if (!isNarrow) Text("預覽")
             }
         }
+        ConflictChip(draft.plan.conflictSlotCount(), isNarrow)
         Span({ classes("grow") })
         if (draft.canSaveOrDiscard) HeaderAction("還原", "restore", "還原課表", isNarrow, onClick = onDiscard)
         // Lite: a share link only carries what's saved, so unsaved edits must be saved first.
@@ -74,7 +94,7 @@ internal fun TimetablePane(
         )
     }
     Div({ classes("scroll") }) {
-        Timetable(courses, hidesWeekend, onOpen)
+        Timetable(draft.plan, hidesWeekend, colorMode, isDark, onOpen)
     }
 }
 
@@ -94,35 +114,156 @@ private fun HeaderAction(
     }
 }
 
+/** Lite's 衝堂 chip: the number of class slots holding more than one course. */
+@Composable
+private fun ConflictChip(conflicts: Int, isNarrow: Boolean) {
+    val label = if (conflicts > 0) "衝堂 $conflicts 節" else "無衝堂"
+    Span({
+        classes("toolbar-item", if (conflicts > 0) "conflict" else "no-conflict")
+        attr("title", label)
+        attr("aria-label", label)
+        attr("role", "status")
+    }) {
+        MpcIcon(if (conflicts > 0) "warning" else "check_circle")
+        // Phones keep the count so a conflict is still visible next to the icon.
+        if (!isNarrow) {
+            Text(label)
+        } else if (conflicts > 0) {
+            Text("$conflicts")
+        }
+    }
+}
+
+/**
+ * Compose's CoursePlanningTimetableSuccessView on a CSS grid: blocks span their periods, overlapping
+ * courses share the column side by side, and colours follow [colorMode] like the native apps.
+ */
 @Composable
 private fun Timetable(
-    courses: List<CourseSummary>,
+    plan: CoursePlan,
     hidesWeekend: Boolean,
+    colorMode: TimetableColorMode,
+    isDark: Boolean,
     onOpen: (CourseSummary) -> Unit,
 ) {
     val days = CourseDay.entries.filter { it != CourseDay.UNKNOWN && (!hidesWeekend || it.order <= WEEKDAY_COUNT) }
-    Div({
-        classes("timetable")
-        style { property("grid-template-columns", "28px repeat(${days.size}, minmax(0, 1fr))") }
-    }) {
-        Div({ classes("head") })
-        days.forEach { day -> Div({ classes("head") }) { Text(day.description) } }
-        CoursePeriod.entries.forEach { period ->
-            Div({ classes("head") }) { Text(period.description) }
-            days.forEach { day ->
-                val course = courses.firstOrNull { c -> c.classTimes.any { it.day == day && it.period == period } }
-                if (course == null) {
-                    Div({ classes("cell") })
-                } else {
-                    Div({
-                        classes("cell", "filled")
-                        onClick { onOpen(course) }
-                    }) { Text(course.title) }
+    val periods = CoursePeriod.entries
+    val swatches = MaterialTimetableSwatches
+    // Keep shuffle colours stable while courses come and go, as native does with rememberSaveable.
+    var savedSlots by remember(plan.semester) { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    val slots = assignTimetableColorSlots(savedSlots, plan.selectedCourses.keys.map { it.value }, swatches.size)
+    SideEffect { if (savedSlots != slots) savedSlots = slots }
+    val shuffled = remember(plan.semester) { shuffledTimetablePaletteIndices(plan.semester, swatches.size) }
+
+    fun swatchOf(course: CourseSummary): TimetableSwatch? = when (colorMode) {
+        TimetableColorMode.CATEGORY -> course.timetableCategory()
+            .takeIf { it != TimetableCourseCategory.UNKNOWN }
+            ?.let { swatches[it.ordinal % swatches.size] }
+        TimetableColorMode.SHUFFLED -> swatches[shuffled[(slots[course.serialNo.value] ?: 0) % swatches.size]]
+    }
+
+    val courses = plan.selectedCourses.values
+    val withoutTime = courses.count { course -> course.classTimes.none { it.day != CourseDay.UNKNOWN } }
+    if (withoutTime > 0) {
+        Div({ classes("muted", "timetable-note") }) { Text("$withoutTime 門課程尚無上課時間，可在已選課程中查看。") }
+    }
+    if (colorMode == TimetableColorMode.CATEGORY && courses.isNotEmpty()) {
+        Div({ classes("timetable-legend") }) {
+            courses.map { it.timetableCategory() }.distinct().sortedBy { it.ordinal }.forEach { category ->
+                Span {
+                    Span({
+                        classes("swatch")
+                        val swatch = category.takeIf { it != TimetableCourseCategory.UNKNOWN }
+                            ?.let { swatches[it.ordinal % swatches.size] }
+                        swatch?.let { style { property("background", it.fill(isDark).css()) } }
+                    })
+                    Text(category.label)
                 }
             }
         }
     }
+
+    Div({
+        classes("timetable")
+        style {
+            property("grid-template-columns", "28px repeat(${days.size}, minmax(0, 1fr))")
+            property("grid-template-rows", "auto repeat(${periods.size}, 42px)")
+        }
+    }) {
+        Div({
+            classes("head")
+            style { gridArea(1, 1) }
+        })
+        days.forEachIndexed { column, day ->
+            Div({
+                classes("head")
+                style { gridArea(1, column + 2) }
+            }) { Text(day.description) }
+        }
+        periods.forEachIndexed { row, period ->
+            Div({
+                classes("head")
+                style { gridArea(row + 2, 1) }
+            }) { Text(period.description) }
+            days.forEachIndexed { column, _ ->
+                Div({
+                    classes("cell")
+                    style { gridArea(row + 2, column + 2) }
+                })
+            }
+        }
+        plan.toTimetableBlocks().filter { it.time.day in days }.toTimetableLanes().forEach { placed ->
+            val block = placed.block
+            val course = plan.selectedCourses[block.serialNo] ?: return@forEach
+            val swatch = swatchOf(course)
+            val category = course.timetableCategory().label
+            Div({
+                classes("block")
+                if (placed.laneCount > 1) classes("overlap")
+                attr("role", "button")
+                attr("tabindex", "0")
+                attr("aria-label", "${block.title}，$category，查看課程詳細資訊")
+                attr("title", block.title)
+                style {
+                    property("grid-row", "${periods.indexOf(block.time.period) + 2} / span ${block.span}")
+                    property("grid-column", "${days.indexOf(block.time.day) + 2}")
+                    if (placed.laneCount > 1) {
+                        property("width", "calc(100% / ${placed.laneCount})")
+                        property("margin-left", "calc(100% * ${placed.lane} / ${placed.laneCount})")
+                    }
+                    swatch?.let {
+                        property("background", it.fill(isDark).css())
+                        property("color", it.content(isDark).css())
+                    }
+                }
+                onClick { onOpen(course) }
+                onKeyDown {
+                    if (it.key == "Enter" || it.key == " ") {
+                        it.preventDefault()
+                        onOpen(course)
+                    }
+                }
+            }) { Text(block.title) }
+        }
+        if (courses.isEmpty()) {
+            Div({
+                classes("timetable-empty", "muted")
+                style {
+                    property("grid-row", "2 / span ${periods.size}")
+                    property("grid-column", "2 / span ${days.size}")
+                }
+            }) { Text("搜尋課程並加入，開始安排課表") }
+        }
+    }
 }
+
+private fun StyleScope.gridArea(row: Int, column: Int) {
+    property("grid-row", "$row")
+    property("grid-column", "$column")
+}
+
+/** 0xAARRGGBB as a CSS `#rrggbb` colour; the swatches are opaque. */
+private fun Long.css(): String = "#" + (this and 0xFFFFFF).toString(16).padStart(6, '0')
 
 /** Compose's SelectedCoursesBottomSheet. */
 @Composable

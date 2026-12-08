@@ -163,11 +163,62 @@ internal object WebStyles : StyleSheet() {
             property("background", "var(--md-sys-color-surface-container)")
             property("overflow", "hidden")
         }
-        ".timetable .cell.filled" style {
-            property("background", "var(--md-sys-color-primary-container)")
-            property("color", "var(--md-sys-color-on-primary-container)")
-            property("padding", "3px")
+        // Blocks are layered over the background cells and span their periods.
+        ".timetable .block" style {
+            property("position", "relative")
+            property("z-index", "1")
+            property("margin", "1px")
+            property("border-radius", "6px")
+            property("padding", "3px 4px")
+            property("overflow", "hidden")
+            property("font-weight", "500")
             property("cursor", "pointer")
+            property("background", "var(--md-sys-color-surface-container-highest)")
+            property("color", "var(--md-sys-color-on-surface)")
+            property("box-sizing", "border-box")
+            property("overflow-wrap", "anywhere")
+        }
+        // Courses sharing a slot sit side by side; the outline keeps narrow neighbours apart.
+        ".timetable .block.overlap" style {
+            property("outline", "1px solid var(--md-sys-color-error)")
+            property("outline-offset", "-1px")
+        }
+        ".timetable .block:focus-visible" style {
+            property("outline", "2px solid var(--md-sys-color-primary)")
+        }
+        ".timetable-empty" style {
+            property("align-self", "center")
+            property("justify-self", "center")
+            property("z-index", "1")
+            property("text-align", "center")
+        }
+        ".timetable-note" style { property("padding", "0 12px 8px") }
+        ".timetable-legend" style {
+            property("display", "flex")
+            property("flex-wrap", "wrap")
+            property("gap", "4px 12px")
+            property("padding", "0 12px 8px")
+            property("font-size", "12px")
+            property("color", "var(--md-sys-color-on-surface-variant)")
+        }
+        ".timetable-legend > span" style {
+            property("display", "inline-flex")
+            property("align-items", "center")
+            property("gap", "4px")
+        }
+        ".timetable-legend .swatch" style {
+            property("width", "12px")
+            property("height", "12px")
+            property("border-radius", "3px")
+            property("background", "var(--md-sys-color-surface-container-highest)")
+        }
+        ".pane-header .conflict" style {
+            property("color", "var(--md-sys-color-error)")
+            property("font-size", "14px")
+        }
+        ".pane-header .no-conflict" style {
+            property("color", "var(--md-sys-color-primary)")
+            property("font-size", "14px")
         }
         ".sheet-body" style {
             property("display", "flex")

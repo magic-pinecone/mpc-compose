@@ -9,7 +9,7 @@ import kotlin.random.Random
  * CC/GS conventions: https://course.ncu.edu.tw/static/file/14/1014/img/371/crs_info.pdf
  * Other prefixes mirror the course-search common-category choices.
  */
-enum class TimetableCourseCategory(val label: String) {
+public enum class TimetableCourseCategory(public val label: String) {
     REQUIRED("必修"),
     ELECTIVE("選修"),
     CORE_GENERAL_EDUCATION("核心通識 CC"),
@@ -25,7 +25,7 @@ enum class TimetableCourseCategory(val label: String) {
 }
 
 /** Specific common categories take precedence over the general required/elective flag. */
-internal fun CourseSummary.timetableCategory(): TimetableCourseCategory {
+public fun CourseSummary.timetableCategory(): TimetableCourseCategory {
     val code = classNo.trim().uppercase().substringBefore('-')
     val matched = CommonCoursePrefixes.firstOrNull { (prefix, _) ->
         code.startsWith(prefix) && code.getOrNull(prefix.length)?.isDigit() == true
@@ -52,7 +52,7 @@ private val CommonCoursePrefixes = listOf(
 )
 
 /** Retain prior assignments and allocate new courses to the least-used live color slot. */
-internal fun assignTimetableColorSlots(
+public fun assignTimetableColorSlots(
     previous: Map<String, Int>,
     serialNumbers: Collection<String>,
     paletteSize: Int = DEFAULT_TIMETABLE_PALETTE_SIZE,
@@ -76,13 +76,13 @@ internal fun assignTimetableColorSlots(
 }
 
 /** Shuffle hues once per semester, independently of plan ordering and recompositions. */
-internal fun shuffledTimetablePaletteIndices(semester: String, paletteSize: Int): List<Int> {
+public fun shuffledTimetablePaletteIndices(semester: String, paletteSize: Int): List<Int> {
     require(paletteSize > 0)
     return (0 until paletteSize).shuffled(Random(semester.hashCode()))
 }
 
 /** Count active courses per resolved palette color, excluding removed courses and repeat meetings. */
-internal fun timetableColorDistribution(
+public fun timetableColorDistribution(
     assignments: Map<String, Int>,
     activeSerialNumbers: Collection<String>,
     shuffledIndices: List<Int>,
@@ -94,4 +94,4 @@ internal fun timetableColorDistribution(
     return counts.toList()
 }
 
-internal const val DEFAULT_TIMETABLE_PALETTE_SIZE = 11
+public const val DEFAULT_TIMETABLE_PALETTE_SIZE: Int = 11

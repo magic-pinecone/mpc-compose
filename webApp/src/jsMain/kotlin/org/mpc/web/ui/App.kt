@@ -55,6 +55,12 @@ internal fun App(viewModels: AppViewModels) {
     val draft = planState as? CoursePlanUiState.Success
     val selected = draft?.plan?.selectedCourses.orEmpty()
     val isLarge = rememberMedia(LARGE_UP)
+    val prefersDark = rememberMedia("(prefers-color-scheme: dark)")
+    val isDark = when (settings.themeMode) {
+        AppThemeMode.SYSTEM -> prefersDark
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
+    }
     val scope = rememberCoroutineScope()
 
     var view by remember { mutableStateOf(CoursePlanningView.CATALOG) }
@@ -100,6 +106,8 @@ internal fun App(viewModels: AppViewModels) {
                         TimetablePane(
                             draft = draft,
                             hidesWeekend = settings.hidesWeekend,
+                            colorMode = settings.timetableColorMode,
+                            isDark = isDark,
                             onOpen = { detailsCourse = it },
                             onShowSelected = { showsSelected = true },
                             onDiscard = viewModels.plan::discardChanges,
