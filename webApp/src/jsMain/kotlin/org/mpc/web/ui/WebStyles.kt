@@ -220,12 +220,12 @@ internal object WebStyles : StyleSheet() {
             property("color", "var(--md-sys-color-primary)")
             property("font-size", "14px")
         }
-        // Phones: what the unsaved change is, with 還原 and 儲存 spelled out, in place of a bare icon in the header.
+        // Under the tabs: what the unsaved change is, with 還原 and 儲存 spelled out, on both 搜尋 and 課表.
         ".unsaved-bar" style {
             property("display", "flex")
             property("align-items", "center")
             property("gap", "8px")
-            property("margin", "0 12px 8px")
+            property("margin", "0 16px 4px")
             property("padding", "4px 4px 4px 12px")
             property("border-radius", "12px")
             property("background", "var(--md-sys-color-secondary-container)")

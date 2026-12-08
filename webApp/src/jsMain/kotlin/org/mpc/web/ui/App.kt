@@ -101,6 +101,7 @@ internal fun App(viewModels: AppViewModels) {
                 Div({ classes("section-picker") }) {
                     MpcButtonGroup(CoursePlanningView.entries, view, { it.label }, { it.icon }) { view = it }
                 }
+                if (draft?.canSaveOrDiscard == true) UnsavedBar(draft, viewModels.plan::discardChanges, viewModels.plan::savePlan)
             }
             Div({ classes(if (isLarge) listOf("panes", "split") else listOf("panes")) }) {
                 if (isLarge || view == CoursePlanningView.CATALOG) {
@@ -117,8 +118,8 @@ internal fun App(viewModels: AppViewModels) {
                             isDark = isDark,
                             onOpen = { detailsCourse = it },
                             onShowSelected = { showsSelected = true },
+                            showsUnsavedBar = !isLarge,
                             onDiscard = viewModels.plan::discardChanges,
-                            onSave = viewModels.plan::savePlan,
                             onShare = share,
                         )
                     }

@@ -49,8 +49,8 @@ internal fun TimetablePane(
     isDark: Boolean,
     onOpen: (CourseSummary) -> Unit,
     onShowSelected: () -> Unit,
+    showsUnsavedBar: Boolean,
     onDiscard: () -> Unit,
-    onSave: () -> Unit,
     onShare: () -> Unit,
 ) {
     val courses = draft?.plan?.selectedCourses?.values?.toList().orEmpty()
@@ -59,12 +59,12 @@ internal fun TimetablePane(
         Div({ classes("status") }) { MpcProgress() }
         return
     }
-    // One row: title (and Lite's 預覽 tag), then 還原, 分享 and the 已選 button. Phones have no room for
-    // labelled buttons, so there the preview and 還原 move to the bar below, which says what they're about.
+    // One row: title (and Lite's 預覽 tag), then 還原, 分享 and the 已選 button. With tabs, the preview
+    // and 還原 live in the app's UnsavedBar instead, so they stay in reach from 搜尋 too.
     val isNarrow = !rememberMedia(MEDIUM_UP)
     Div({ classes("pane-header") }) {
         Span({ classes("title") }) { Text("我的課表") }
-        if (draft.isPreview && !isNarrow) {
+        if (draft.isPreview && !showsUnsavedBar) {
             Span({
                 classes("toolbar-item", "preview")
                 attr("title", PREVIEW_HINT)
@@ -76,7 +76,7 @@ internal fun TimetablePane(
         }
         ConflictChip(draft.plan.conflictSlotCount(), isNarrow)
         Span({ classes("grow") })
-        if (draft.canSaveOrDiscard && !isNarrow) HeaderAction("還原", "restore", "還原課表", isNarrow, onClick = onDiscard)
+        if (draft.canSaveOrDiscard && !showsUnsavedBar) HeaderAction("還原", "restore", "還原課表", isNarrow, onClick = onDiscard)
         // Lite: a share link only carries what's saved, so unsaved edits must be saved first.
         HeaderAction(
             text = "分享",
@@ -94,17 +94,6 @@ internal fun TimetablePane(
             icon = "list",
             ariaLabel = "查看已選課程，$summary",
         )
-    }
-    if (draft.canSaveOrDiscard && isNarrow) {
-        Div({
-            classes("unsaved-bar")
-            attr("role", "status")
-        }) {
-            MpcIcon(if (draft.isPreview) "visibility" else "edit")
-            Span({ classes("grow") }) { Text(if (draft.isPreview) "預覽分享的課表，儲存後才會覆蓋本機課表" else "課表有未儲存的變更") }
-            MpcButton("還原", onDiscard, ariaLabel = if (draft.isPreview) "離開預覽，還原本機課表" else "放棄變更，還原上次儲存的課表")
-            MpcButton("儲存", onSave, variant = ButtonVariant.TONAL, icon = "save", ariaLabel = "儲存課表")
-        }
     }
     Div({ classes("scroll") }) {
         Timetable(draft.plan, hidesWeekend, colorMode, isDark, onOpen)
@@ -277,6 +266,27 @@ private fun StyleScope.gridArea(row: Int, column: Int) {
 
 /** 0xAARRGGBB as a CSS `#rrggbb` colour; the swatches are opaque. */
 private fun Long.css(): String = "#" + (this and 0xFFFFFF).toString(16).padStart(6, '0')
+
+/**
+ * What's unsaved (edits, or a shared preview) with labelled 還原 and 儲存. Shown under the tabs, so it stays
+ * on both 搜尋 and 課表 instead of being a bare icon in the Timetable header.
+ */
+@Composable
+internal fun UnsavedBar(
+    draft: CoursePlanUiState.Success,
+    onDiscard: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Div({
+        classes("unsaved-bar")
+        attr("role", "status")
+    }) {
+        MpcIcon(if (draft.isPreview) "visibility" else "edit")
+        Span({ classes("grow") }) { Text(if (draft.isPreview) "預覽分享的課表，儲存後才會覆蓋本機課表" else "課表有未儲存的變更") }
+        MpcButton("還原", onDiscard, ariaLabel = if (draft.isPreview) "離開預覽，還原本機課表" else "放棄變更，還原上次儲存的課表")
+        MpcButton("儲存", onSave, variant = ButtonVariant.TONAL, icon = "save", ariaLabel = "儲存課表")
+    }
+}
 
 /** Compose's SelectedCoursesBottomSheet. */
 @Composable
