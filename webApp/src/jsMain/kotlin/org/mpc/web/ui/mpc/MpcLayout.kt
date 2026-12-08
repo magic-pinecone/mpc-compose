@@ -178,8 +178,14 @@ internal fun MpcSheet(
 private external val snackbarModule: dynamic
 
 /** Compose's SnackbarHostState.showSnackbar. */
-internal fun showSnackbar(message: String) {
-    snackbarModule.M3eSnackbar.open(message)
+internal fun showSnackbar(message: String, action: String? = null, onAction: () -> Unit = {}) {
+    if (action == null) {
+        snackbarModule.M3eSnackbar.open(message)
+    } else {
+        val options: dynamic = js("({})")
+        options.actionCallback = onAction
+        snackbarModule.M3eSnackbar.open(message, action, options)
+    }
     // M3E appends the snackbar to <body>, outside m3e-theme, so it misses the theme's colours
     // (dark text on a dark bar in dark mode). Hand it the inverse colours it draws with.
     val snackbar = document.body?.lastElementChild as? HTMLElement ?: return

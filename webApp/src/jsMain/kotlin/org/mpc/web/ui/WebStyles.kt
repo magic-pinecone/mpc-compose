@@ -220,6 +220,26 @@ internal object WebStyles : StyleSheet() {
             property("color", "var(--md-sys-color-primary)")
             property("font-size", "14px")
         }
+        // Phones: what the unsaved change is, with 還原 and 儲存 spelled out, in place of a bare icon in the header.
+        ".unsaved-bar" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "8px")
+            property("margin", "0 12px 8px")
+            property("padding", "4px 4px 4px 12px")
+            property("border-radius", "12px")
+            property("background", "var(--md-sys-color-secondary-container)")
+            property("color", "var(--md-sys-color-on-secondary-container)")
+            property("font-size", "14px")
+        }
+        ".unsaved-bar m3e-icon" style { property("--m3e-icon-size", "20px") }
+        ".unsaved-bar .grow" style { property("flex", "1") }
+        ".sheet-summary" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("gap", "8px")
+        }
+        ".sheet-summary .grow" style { property("flex", "1") }
         ".sheet-body" style {
             property("display", "flex")
             property("flex-direction", "column")

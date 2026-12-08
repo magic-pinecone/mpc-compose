@@ -50,6 +50,7 @@ internal fun TimetablePane(
     onOpen: (CourseSummary) -> Unit,
     onShowSelected: () -> Unit,
     onDiscard: () -> Unit,
+    onSave: () -> Unit,
     onShare: () -> Unit,
 ) {
     val courses = draft?.plan?.selectedCourses?.values?.toList().orEmpty()
@@ -58,23 +59,24 @@ internal fun TimetablePane(
         Div({ classes("status") }) { MpcProgress() }
         return
     }
-    // One row: title (and Lite's 預覽 tag), then 還原, 分享 and the 已選 button. Phones get icon buttons so it fits.
+    // One row: title (and Lite's 預覽 tag), then 還原, 分享 and the 已選 button. Phones have no room for
+    // labelled buttons, so there the preview and 還原 move to the bar below, which says what they're about.
     val isNarrow = !rememberMedia(MEDIUM_UP)
     Div({ classes("pane-header") }) {
         Span({ classes("title") }) { Text("我的課表") }
-        if (draft.isPreview) {
+        if (draft.isPreview && !isNarrow) {
             Span({
                 classes("toolbar-item", "preview")
                 attr("title", PREVIEW_HINT)
                 attr("aria-label", PREVIEW_HINT)
             }) {
                 MpcIcon("visibility")
-                if (!isNarrow) Text("預覽")
+                Text("預覽")
             }
         }
         ConflictChip(draft.plan.conflictSlotCount(), isNarrow)
         Span({ classes("grow") })
-        if (draft.canSaveOrDiscard) HeaderAction("還原", "restore", "還原課表", isNarrow, onClick = onDiscard)
+        if (draft.canSaveOrDiscard && !isNarrow) HeaderAction("還原", "restore", "還原課表", isNarrow, onClick = onDiscard)
         // Lite: a share link only carries what's saved, so unsaved edits must be saved first.
         HeaderAction(
             text = "分享",
@@ -92,6 +94,17 @@ internal fun TimetablePane(
             icon = "list",
             ariaLabel = "查看已選課程，$summary",
         )
+    }
+    if (draft.canSaveOrDiscard && isNarrow) {
+        Div({
+            classes("unsaved-bar")
+            attr("role", "status")
+        }) {
+            MpcIcon(if (draft.isPreview) "visibility" else "edit")
+            Span({ classes("grow") }) { Text(if (draft.isPreview) "預覽分享的課表，儲存後才會覆蓋本機課表" else "課表有未儲存的變更") }
+            MpcButton("還原", onDiscard, ariaLabel = if (draft.isPreview) "離開預覽，還原本機課表" else "放棄變更，還原上次儲存的課表")
+            MpcButton("儲存", onSave, variant = ButtonVariant.TONAL, icon = "save", ariaLabel = "儲存課表")
+        }
     }
     Div({ classes("scroll") }) {
         Timetable(draft.plan, hidesWeekend, colorMode, isDark, onOpen)
@@ -270,9 +283,14 @@ private fun Long.css(): String = "#" + (this and 0xFFFFFF).toString(16).padStart
 internal fun SelectedCoursesContent(
     courses: List<CourseSummary>,
     onRemove: (CourseSummary) -> Unit,
+    onClear: () -> Unit,
 ) {
     Div({ classes("sheet-body") }) {
-        Div({ classes("muted") }) { Text("${courses.size} 門課 · ${courses.sumOf { it.credit }.creditLabel()} 學分") }
+        Div({ classes("sheet-summary") }) {
+            Span({ classes("muted", "grow") }) { Text("${courses.size} 門課 · ${courses.sumOf { it.credit }.creditLabel()} 學分") }
+            // Clearing is undoable: it's an unsaved change, and the snackbar offers 復原.
+            if (courses.isNotEmpty()) MpcButton("全部移除", onClear, icon = "delete_sweep", ariaLabel = "移除全部 ${courses.size} 門已選課程")
+        }
         if (courses.isEmpty()) {
             Div { Text("還沒有已選課程") }
             Div({ classes("muted") }) { Text("加入的課程會顯示於此。") }

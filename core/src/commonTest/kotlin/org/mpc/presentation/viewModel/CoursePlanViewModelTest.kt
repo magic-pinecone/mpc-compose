@@ -78,6 +78,31 @@ val coursePlanViewModelTests by testSuite {
         }
     }
 
+    test("clearing removes every course as one unsaved change that restoring undoes") {
+        planTest { viewModel, repository ->
+            viewModel.toggleCourse(calculus)
+            viewModel.toggleCourse(physics)
+            viewModel.savePlan()
+            testScheduler.advanceUntilIdle()
+            val selected = viewModel.success.plan.selectedCourses.values.toList()
+
+            viewModel.clearCourses()
+            assertTrue(viewModel.success.plan.selectedCourses.isEmpty())
+            assertTrue(viewModel.success.hasUnsavedChanges)
+            assertEquals(2, repository.stored.selectedCourses.size)
+
+            viewModel.restoreCourses(selected)
+            assertEquals(setOf(calculus.serialNo, physics.serialNo), viewModel.success.plan.selectedCourses.keys)
+        }
+    }
+
+    test("clearing an empty plan changes nothing") {
+        planTest { viewModel, _ ->
+            viewModel.clearCourses()
+            assertFalse(viewModel.success.hasUnsavedChanges)
+        }
+    }
+
     test("discarding brings back the stored plan") {
         planTest { viewModel, repository ->
             repository.stored = CoursePlan(CURRENT_SEMESTER, mapOf(physics.serialNo to physics))

@@ -66,6 +66,16 @@ public class CoursePlanViewModel(
         draftStore.toggleCourse(course)
     }
 
+    /** Removes every selected course; like a toggle, it stays unsaved until [savePlan]. */
+    public fun clearCourses() {
+        draftStore.replaceCourses(emptyList())
+    }
+
+    /** Puts back [courses], e.g. to undo [clearCourses]. */
+    public fun restoreCourses(courses: Collection<CourseSummary>) {
+        draftStore.replaceCourses(courses)
+    }
+
     /** Shows [courses] from a shared link as a preview; nothing is stored until [savePlan]. */
     public fun previewSharedCourses(courses: List<CourseSummary>) {
         draftStore.showPreview(CoursePlan(semester, courses.associateBy { it.serialNo }))

@@ -22,6 +22,7 @@ import org.mpc.presentation.viewModel.CoursePlanViewModel
 import org.mpc.presentation.viewModel.CourseSearchViewModel
 import org.mpc.web.data.BrowserShareLink
 import org.mpc.web.ui.mpc.LARGE_UP
+import org.mpc.web.ui.mpc.MEDIUM_UP
 import org.mpc.web.ui.mpc.MpcAppBar
 import org.mpc.web.ui.mpc.MpcButton
 import org.mpc.web.ui.mpc.MpcButtonGroup
@@ -55,6 +56,7 @@ internal fun App(viewModels: AppViewModels) {
     val draft = planState as? CoursePlanUiState.Success
     val selected = draft?.plan?.selectedCourses.orEmpty()
     val isLarge = rememberMedia(LARGE_UP)
+    val isNarrow = !rememberMedia(MEDIUM_UP)
     val prefersDark = rememberMedia("(prefers-color-scheme: dark)")
     val isDark = when (settings.themeMode) {
         AppThemeMode.SYSTEM -> prefersDark
@@ -87,7 +89,12 @@ internal fun App(viewModels: AppViewModels) {
         Div({ classes("app") }) {
             MpcAppBar("神奇松果 Lite", logo = "icons/logo.png") {
                 // Android's app bar: 儲存 sits next to settings, so it's reachable from both tabs.
-                MpcButton("儲存", viewModels.plan::savePlan, enabled = draft?.canSaveOrDiscard == true)
+                val canSave = draft?.canSaveOrDiscard == true
+                if (isNarrow) {
+                    MpcIconButton("save", "儲存課表", viewModels.plan::savePlan, enabled = canSave)
+                } else {
+                    MpcButton("儲存", viewModels.plan::savePlan, enabled = canSave, icon = "save", ariaLabel = "儲存課表")
+                }
                 MpcIconButton("settings", "設定", { showsSettings = true })
             }
             if (!isLarge) {
@@ -111,6 +118,7 @@ internal fun App(viewModels: AppViewModels) {
                             onOpen = { detailsCourse = it },
                             onShowSelected = { showsSelected = true },
                             onDiscard = viewModels.plan::discardChanges,
+                            onSave = viewModels.plan::savePlan,
                             onShare = share,
                         )
                     }
@@ -122,7 +130,11 @@ internal fun App(viewModels: AppViewModels) {
             SettingsContent(settings, viewModels.settings)
         }
         MpcSheet(open = showsSelected, onClose = { showsSelected = false }, title = "已選課程") {
-            SelectedCoursesContent(selected.values.toList(), onRemove = toggle)
+            SelectedCoursesContent(selected.values.toList(), onRemove = toggle, onClear = {
+                val cleared = selected.values.toList()
+                viewModels.plan.clearCourses()
+                showSnackbar("已移除 ${cleared.size} 門課程", action = "復原") { viewModels.plan.restoreCourses(cleared) }
+            })
         }
         // Keep the last course so the sheet still has content while it animates closed.
         var lastCourse by remember { mutableStateOf<CourseSummary?>(null) }

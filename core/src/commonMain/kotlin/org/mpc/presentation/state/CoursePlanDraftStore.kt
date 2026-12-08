@@ -67,6 +67,16 @@ public class CoursePlanDraftStore {
         }
     }
 
+    /** Replaces the selected courses as one unsaved change; does nothing if they're already [courses]. */
+    public fun replaceCourses(courses: Collection<CourseSummary>) {
+        _uiState.update { currentState ->
+            if (currentState !is CoursePlanUiState.Success) return@update currentState
+            val selected = courses.associateBy { it.serialNo }
+            if (selected == currentState.plan.selectedCourses) return@update currentState
+            currentState.copy(plan = currentState.plan.copy(selectedCourses = selected), hasUnsavedChanges = true)
+        }
+    }
+
     /** Shows a shared plan without storing it; saving keeps it and discarding brings back the stored one. */
     public fun showPreview(plan: CoursePlan) {
         _uiState.value = CoursePlanUiState.Success(plan, isPreview = true)
