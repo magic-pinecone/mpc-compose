@@ -580,6 +580,8 @@ internal object WebStyles : StyleSheet() {
             property("align-items", "center")
             property("gap", "10px")
             property("font-weight", "600")
+            // M3E's app bar insets its title by 8px; the content below starts at 16px. Line the pinecone up with it.
+            property("padding-inline-start", "8px")
         }
         ".app-logo" style {
             property("height", "30px")
