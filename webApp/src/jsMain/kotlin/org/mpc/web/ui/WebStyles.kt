@@ -229,6 +229,12 @@ internal object WebStyles : StyleSheet() {
         }
         // M3E gives every disabled variant a container; an M3 text button has none (Compose's disabled TextButton is bare text).
         "m3e-theme" style { property("--m3e-text-button-disabled-container-color", "transparent") }
+        // The snackbar is a popover: drop the browser's white popover box behind its rounded bar.
+        "m3e-snackbar" style {
+            property("background", "transparent")
+            property("border", "none")
+            property("padding", "0")
+        }
         ".badged" style {
             property("position", "relative")
             property("display", "inline-flex")

@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import kotlinx.browser.document
 import kotlinx.browser.window
 import org.jetbrains.compose.web.attributes.InputType
 import org.jetbrains.compose.web.attributes.placeholder
@@ -179,4 +180,18 @@ private external val snackbarModule: dynamic
 /** Compose's SnackbarHostState.showSnackbar. */
 internal fun showSnackbar(message: String) {
     snackbarModule.M3eSnackbar.open(message)
+    // M3E appends the snackbar to <body>, outside m3e-theme, so it misses the theme's colours
+    // (dark text on a dark bar in dark mode). Hand it the inverse colours it draws with.
+    val snackbar = document.body?.lastElementChild as? HTMLElement ?: return
+    val theme = document.querySelector("m3e-theme") ?: return
+    val colors = window.getComputedStyle(theme)
+    SnackbarColors.forEach { name ->
+        snackbar.style.setProperty(name, colors.getPropertyValue(name))
+    }
 }
+
+private val SnackbarColors = listOf(
+    "--md-sys-color-inverse-surface",
+    "--md-sys-color-inverse-on-surface",
+    "--md-sys-color-inverse-primary",
+)
