@@ -24,6 +24,7 @@ import org.mpc.domain.model.PasswordCardType
 import org.mpc.domain.model.SeatAvailability
 import org.mpc.domain.model.SlotMatch
 import org.mpc.domain.repository.CourseRepository
+import org.mpc.presentation.state.CatalogRefresh
 import org.mpc.presentation.state.CourseFilterOptions
 import org.mpc.presentation.state.CourseSearchError
 import org.mpc.presentation.state.CourseSearchResultUiState
@@ -90,8 +91,18 @@ private class CatalogRepository(
 
     override fun observeCatalog(semester: String): Flow<CourseResult?> = error("Not used")
 
-    override suspend fun refreshCatalog(semester: String): CourseResult = error("Not used")
+    var refreshes = 0
+    var refreshFailure: Throwable? = null
+    var refreshedCourses: List<CourseSummary> = catalog
+
+    override suspend fun refreshCatalog(semester: String): CourseResult {
+        refreshes++
+        refreshFailure?.let { throw it }
+        return CourseResult(lastUpdated = Instant.fromEpochSeconds(REFRESHED_AT), semester = semester, courses = refreshedCourses)
+    }
 }
+
+private const val REFRESHED_AT = 100L
 
 @OptIn(ExperimentalCoroutinesApi::class)
 private fun viewModelTest(
@@ -244,6 +255,49 @@ val courseSearchViewModelTests by testSuite {
             testScheduler.advanceUntilIdle()
             assertEquals(listOf("10001", "10002", "10003"), viewModel.shownSerials())
             assertEquals(listOf("李大同", "王明", "王明華").sorted(), viewModel.uiState.value.filterOptions.teachers)
+        }
+    }
+
+    test("refresh keeps the results up, then shows the new catalog under the current query") {
+        viewModelTest { viewModel, repository ->
+            repository.refreshedCourses = catalog + course("10004", "微分方程", "陳一", "數學系")
+            viewModel.refresh()
+            assertEquals(CatalogRefresh.REFRESHING, viewModel.uiState.value.refresh)
+            assertEquals(listOf("10001", "10002", "10003"), viewModel.shownSerials())
+
+            // Typing while the refresh runs must not abandon it.
+            viewModel.updateQuery(CURRENT_SEMESTER, "微")
+            viewModel.onSearch()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(CatalogRefresh.IDLE, viewModel.uiState.value.refresh)
+            assertEquals(listOf("10001", "10004"), viewModel.shownSerials().sorted())
+            val result = viewModel.uiState.value.result as CourseSearchResultUiState.Success
+            assertEquals(Instant.fromEpochSeconds(REFRESHED_AT), result.result.lastUpdated)
+            assertEquals(1, repository.refreshes)
+        }
+    }
+
+    test("a failed refresh keeps the shown results and says so") {
+        viewModelTest { viewModel, repository ->
+            repository.refreshFailure = IllegalStateException("offline")
+            viewModel.refresh()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(CatalogRefresh.FAILED, viewModel.uiState.value.refresh)
+            assertEquals(listOf("10001", "10002", "10003"), viewModel.shownSerials())
+        }
+    }
+
+    test("refresh after a failed first load retries the load") {
+        viewModelTest(CatalogRepository(failure = IllegalStateException("offline"))) { viewModel, repository ->
+            repository.failure = null
+            viewModel.refresh()
+            testScheduler.advanceUntilIdle()
+
+            assertEquals(listOf("10001", "10002", "10003"), viewModel.shownSerials())
+            assertEquals(0, repository.refreshes)
+            assertEquals(CatalogRefresh.IDLE, viewModel.uiState.value.refresh)
         }
     }
 }

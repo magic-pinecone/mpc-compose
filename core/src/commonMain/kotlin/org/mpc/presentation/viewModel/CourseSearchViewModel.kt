@@ -23,6 +23,7 @@ import org.mpc.domain.model.SlotMatch
 import org.mpc.domain.repository.CourseRepository
 import org.mpc.domain.search.searchCourses
 import org.mpc.domain.search.suggestCourseFilters
+import org.mpc.presentation.state.CatalogRefresh
 import org.mpc.presentation.state.CourseSearchError
 import org.mpc.presentation.state.CourseSearchResultUiState
 import org.mpc.presentation.state.CourseSearchUiState
@@ -116,14 +117,46 @@ public class CourseSearchViewModel(
         catalogJob = viewModelScope.launch {
             runCatching {
                 courseRepository.fetchAllCourses(query.semester)
-            }.onSuccess { result ->
-                catalog = result
-                _uiState.update {
-                    it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions()
-                }
-                showResult(result, query)
-            }.onFailure(::acceptSearchFailure)
+            }.onSuccess(::acceptCatalog)
+                .onFailure(::acceptSearchFailure)
         }
+    }
+
+    /**
+     * Downloads the catalog again. With results shown they stay up, and a failure keeps them ([CatalogRefresh.FAILED]);
+     * without (the first load failed) this retries the load.
+     */
+    public fun refresh() {
+        val state = uiState.value
+        if (catalog?.semester != state.semester) {
+            onSearch()
+            return
+        }
+        if (state.refresh == CatalogRefresh.REFRESHING) return
+
+        _uiState.update { it.copy(refresh = CatalogRefresh.REFRESHING) }
+        // Not catalogJob, which every keystroke cancels: typing mustn't abandon a refresh.
+        viewModelScope.launch {
+            runCatching {
+                courseRepository.refreshCatalog(state.semester)
+            }.onSuccess { result ->
+                acceptCatalog(result)
+                _uiState.update { it.copy(refresh = CatalogRefresh.IDLE) }
+            }.onFailure { cause ->
+                cause.rethrowIfCancellationOrFatal()
+                Logger.i(cause.toString())
+                _uiState.update { it.copy(refresh = CatalogRefresh.FAILED) }
+            }
+        }
+    }
+
+    private fun acceptCatalog(result: CourseResult) {
+        catalog = result
+        _uiState.update {
+            it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions()
+        }
+        val state = uiState.value
+        showResult(result, CourseQuery(semester = state.semester, keyword = state.query, filters = state.filters.toSet()))
     }
 
     private fun updateFilters(transform: (List<CourseFilter>) -> List<CourseFilter>) {

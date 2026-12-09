@@ -11,7 +11,15 @@ public data class CourseSearchUiState(
     val suggestions: List<CourseFilter> = emptyList(),
     val filterOptions: CourseFilterOptions = CourseFilterOptions(),
     val result: CourseSearchResultUiState = CourseSearchResultUiState.Loading,
+    val refresh: CatalogRefresh = CatalogRefresh.IDLE,
 )
+
+/** A re-download of a catalog that's already shown: the results stay up while it runs and if it fails. */
+public enum class CatalogRefresh {
+    IDLE,
+    REFRESHING,
+    FAILED,
+}
 
 public data class CourseFilterOptions(
     val teachers: List<String> = emptyList(),
