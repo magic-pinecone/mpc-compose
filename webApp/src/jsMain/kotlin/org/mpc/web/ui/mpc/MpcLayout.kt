@@ -44,15 +44,13 @@ internal enum class ThemeScheme(
     DARK("dark"),
 }
 
-/** Lite's seed blue; M3E derives the whole scheme from it. */
-private const val SEED_COLOR = "#2196F3"
-
+/** M3E derives the whole scheme from Lite's seed blue ([seedColorHex]). */
 @Composable
 internal fun MpcTheme(
     scheme: ThemeScheme,
     content: @Composable ElementScope<HTMLElement>.() -> Unit,
 ) {
-    M3e("m3e-theme", mapOf("color" to SEED_COLOR, "scheme" to scheme.value), content = content)
+    M3e("m3e-theme", mapOf("color" to seedColorHex, "scheme" to scheme.value), content = content)
 }
 
 @Composable

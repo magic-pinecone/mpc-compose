@@ -1,15 +1,21 @@
 package org.mpc.web.ui
 
 import org.jetbrains.compose.web.css.StyleSheet
+import org.mpc.web.ui.mpc.designTokenProperties
 
+/**
+ * Reads :core's design tokens through the `--mpc-*` properties (see designTokenProperties). The few surfaces with no
+ * Mpc color role (surface-container, surface-container-highest, tertiary) read M3E's `--md-sys-color-*` directly.
+ */
 internal object WebStyles : StyleSheet() {
     init {
         "body" style { property("overscroll-behavior", "none") }
         // M3E puts the scheme's custom properties on m3e-theme, so it paints the page.
         "m3e-theme" style {
+            designTokenProperties()
             property("display", "block")
-            property("background", "var(--md-sys-color-surface)")
-            property("color", "var(--md-sys-color-on-surface)")
+            property("background", "var(--mpc-color-background)")
+            property("color", "var(--mpc-color-label)")
         }
         ".app" style {
             property("display", "flex")
@@ -31,7 +37,7 @@ internal object WebStyles : StyleSheet() {
             property("min-height", "0")
             property("min-width", "0")
         }
-        ".pane + .pane" style { property("border-left", "1px solid var(--md-sys-color-outline-variant)") }
+        ".pane + .pane" style { property("border-left", "1px solid var(--mpc-color-separator)") }
         ".scroll" style {
             property("flex", "1")
             property("overflow-y", "auto")
@@ -39,7 +45,7 @@ internal object WebStyles : StyleSheet() {
             property("padding-bottom", "env(safe-area-inset-bottom)")
         }
         ".section-picker" style {
-            property("padding", "12px 16px")
+            property("padding", "var(--mpc-space-3) var(--mpc-space-4)")
             property("display", "flex")
         }
         ".section-picker m3e-button-group" style { property("width", "100%") }
@@ -56,26 +62,26 @@ internal object WebStyles : StyleSheet() {
         }
         ".chip-row" style {
             property("display", "flex")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
             property("overflow-x", "auto")
-            property("padding", "0 16px 8px")
+            property("padding", "0 var(--mpc-space-4) var(--mpc-space-2)")
         }
         ".cards" style {
             property("display", "flex")
             property("flex-direction", "column")
-            property("gap", "12px")
-            property("padding", "4px 16px 16px")
+            property("gap", "var(--mpc-space-3)")
+            property("padding", "var(--mpc-space-1) var(--mpc-space-4) var(--mpc-space-4)")
         }
         ".card-body" style {
             property("display", "flex")
             property("flex-direction", "column")
-            property("gap", "8px")
-            property("padding", "16px")
+            property("gap", "var(--mpc-space-2)")
+            property("padding", "var(--mpc-space-4)")
         }
         ".card-title" style {
             property("display", "flex")
             property("justify-content", "space-between")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
             property("font-size", "17px")
             property("font-weight", "600")
         }
@@ -85,13 +91,13 @@ internal object WebStyles : StyleSheet() {
             property("font-weight", "500")
             property("padding", "5px 10px")
             // Compose's fillQuiet / Lite's _CourseTypeBadge: a quiet fill with an 8px corner.
-            property("border-radius", "8px")
+            property("border-radius", "var(--mpc-shape-badge)")
             property("background", "color-mix(in srgb, var(--md-sys-color-surface-container-highest) 70%, transparent)")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
             property("align-self", "flex-start")
         }
         ".muted" style {
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
             property("font-size", "14px")
         }
         ".rail" style {
@@ -103,8 +109,8 @@ internal object WebStyles : StyleSheet() {
         ".rail span" style {
             property("display", "inline-flex")
             property("align-items", "center")
-            property("gap", "4px")
-            property("padding", "4px 8px")
+            property("gap", "var(--mpc-space-1)")
+            property("padding", "var(--mpc-space-1) var(--mpc-space-2)")
             property("border-radius", "6px")
             property("font-size", "12px")
             property("background", "color-mix(in srgb, var(--md-sys-color-surface-container-highest) 42%, transparent)")
@@ -122,41 +128,41 @@ internal object WebStyles : StyleSheet() {
             property("white-space", "nowrap")
             property("font-size", "14px")
         }
-        ".accent" style { property("color", "var(--md-sys-color-primary)") }
+        ".accent" style { property("color", "var(--mpc-color-accent)") }
         "m3e-card.selected" style {
-            property("--m3e-filled-card-container-color", "var(--md-sys-color-secondary-container)")
+            property("--m3e-filled-card-container-color", "var(--mpc-color-fill-quiet)")
         }
         ".status" style {
-            property("padding", "24px")
+            property("padding", "var(--mpc-space-6)")
             property("display", "flex")
             property("justify-content", "center")
         }
         ".status.column" style {
             property("flex-direction", "column")
             property("align-items", "center")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
         }
         // Lite's CourseResultSummary: the count on the left, the catalog's freshness on the right.
         ".result-summary" style {
             property("display", "flex")
             property("flex-wrap", "wrap")
             property("justify-content", "space-between")
-            property("gap", "4px 12px")
-            property("padding", "0 16px 8px")
+            property("gap", "var(--mpc-space-1) var(--mpc-space-3)")
+            property("padding", "0 var(--mpc-space-4) var(--mpc-space-2)")
             property("font-size", "12px")
         }
         ".pager" style {
             property("display", "flex")
             property("align-items", "center")
             property("justify-content", "center")
-            property("gap", "8px")
-            property("padding", "0 16px 24px")
+            property("gap", "var(--mpc-space-2)")
+            property("padding", "0 var(--mpc-space-4) var(--mpc-space-6)")
         }
         ".pane-header" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "4px")
-            property("padding", "8px 12px 8px 16px")
+            property("gap", "var(--mpc-space-1)")
+            property("padding", "var(--mpc-space-2) var(--mpc-space-3) var(--mpc-space-2) var(--mpc-space-4)")
         }
         ".pane-header .grow" style { property("flex", "1") }
         ".pane-header > *" style { property("flex-shrink", "0") }
@@ -170,17 +176,17 @@ internal object WebStyles : StyleSheet() {
         ".timetable" style {
             property("display", "grid")
             property("gap", "2px")
-            property("padding", "0 12px 16px")
+            property("padding", "0 var(--mpc-space-3) var(--mpc-space-4)")
             property("font-size", "11px")
         }
         ".timetable .head" style {
             property("text-align", "center")
-            property("color", "var(--md-sys-color-on-surface-variant)")
-            property("padding", "4px 0")
+            property("color", "var(--mpc-color-label-secondary)")
+            property("padding", "var(--mpc-space-1) 0")
         }
         ".timetable .cell" style {
             property("min-height", "40px")
-            property("border-radius", "6px")
+            property("border-radius", "var(--mpc-shape-block)")
             property("background", "var(--md-sys-color-surface-container)")
             property("overflow", "hidden")
         }
@@ -189,23 +195,23 @@ internal object WebStyles : StyleSheet() {
             property("position", "relative")
             property("z-index", "1")
             property("margin", "1px")
-            property("border-radius", "6px")
-            property("padding", "3px 4px")
+            property("border-radius", "var(--mpc-shape-block)")
+            property("padding", "3px var(--mpc-space-1)")
             property("overflow", "hidden")
             property("font-weight", "500")
             property("cursor", "pointer")
             property("background", "var(--md-sys-color-surface-container-highest)")
-            property("color", "var(--md-sys-color-on-surface)")
+            property("color", "var(--mpc-color-label)")
             property("box-sizing", "border-box")
             property("overflow-wrap", "anywhere")
         }
         // Courses sharing a slot sit side by side; the outline keeps narrow neighbours apart.
         ".timetable .block.overlap" style {
-            property("outline", "1px solid var(--md-sys-color-error)")
+            property("outline", "1px solid var(--mpc-color-destructive)")
             property("outline-offset", "-1px")
         }
         ".timetable .block:focus-visible" style {
-            property("outline", "2px solid var(--md-sys-color-primary)")
+            property("outline", "2px solid var(--mpc-color-accent)")
         }
         ".timetable-empty" style {
             property("align-self", "center")
@@ -217,40 +223,40 @@ internal object WebStyles : StyleSheet() {
         ".timetable-legend" style {
             property("display", "flex")
             property("flex-wrap", "wrap")
-            property("gap", "4px 12px")
-            property("padding", "0 12px 8px")
+            property("gap", "var(--mpc-space-1) var(--mpc-space-3)")
+            property("padding", "0 var(--mpc-space-3) var(--mpc-space-2)")
             property("font-size", "12px")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
         }
         ".timetable-legend > span" style {
             property("display", "inline-flex")
             property("align-items", "center")
-            property("gap", "4px")
+            property("gap", "var(--mpc-space-1)")
         }
         ".timetable-legend .swatch" style {
             property("width", "12px")
             property("height", "12px")
-            property("border-radius", "3px")
+            property("border-radius", "var(--mpc-shape-swatch)")
             property("background", "var(--md-sys-color-surface-container-highest)")
         }
         ".pane-header .conflict" style {
-            property("color", "var(--md-sys-color-error)")
+            property("color", "var(--mpc-color-destructive)")
             property("font-size", "14px")
         }
         ".pane-header .no-conflict" style {
-            property("color", "var(--md-sys-color-primary)")
+            property("color", "var(--mpc-color-accent)")
             property("font-size", "14px")
         }
         // Under the tabs: what the unsaved change is, with 還原 and 儲存 spelled out, on both 搜尋 and 課表.
         ".unsaved-bar" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "8px")
-            property("margin", "0 16px 4px")
-            property("padding", "4px 4px 4px 12px")
+            property("gap", "var(--mpc-space-2)")
+            property("margin", "0 var(--mpc-space-4) var(--mpc-space-1)")
+            property("padding", "var(--mpc-space-1) var(--mpc-space-1) var(--mpc-space-1) var(--mpc-space-3)")
             property("border-radius", "12px")
-            property("background", "var(--md-sys-color-secondary-container)")
-            property("color", "var(--md-sys-color-on-secondary-container)")
+            property("background", "var(--mpc-color-fill-quiet)")
+            property("color", "var(--mpc-color-on-fill-quiet)")
             property("font-size", "14px")
         }
         ".unsaved-bar m3e-icon" style { property("--m3e-icon-size", "20px") }
@@ -258,15 +264,15 @@ internal object WebStyles : StyleSheet() {
         ".sheet-summary" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
         }
         ".sheet-summary .grow" style { property("flex", "1") }
         ".sheet-body" style {
             property("display", "flex")
             property("flex-direction", "column")
-            property("gap", "16px")
+            property("gap", "var(--mpc-space-4)")
             // The sheet and dialog already pad their content inline.
-            property("padding-bottom", "24px")
+            property("padding-bottom", "var(--mpc-space-6)")
         }
         // M3E gives every disabled variant a container; an M3 text button has none (Compose's disabled TextButton is bare text).
         "m3e-theme" style { property("--m3e-text-button-disabled-container-color", "transparent") }
@@ -293,18 +299,18 @@ internal object WebStyles : StyleSheet() {
             property("display", "flex")
             property("justify-content", "space-between")
             property("align-items", "center")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
         }
         ".section-label" style {
             property("font-size", "14px")
             property("font-weight", "500")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
         }
         // Credit chips sit in a 3-column grid so the rows line up.
         ".chip-grid" style {
             property("display", "grid")
             property("grid-template-columns", "repeat(3, minmax(0, 1fr))")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
         }
         ".chip-grid.two" style { property("grid-template-columns", "repeat(2, minmax(0, 1fr))") }
         ".chip-grid m3e-filter-chip" style {
@@ -313,21 +319,21 @@ internal object WebStyles : StyleSheet() {
         }
         ".switch-row" style {
             property("display", "flex")
-            property("gap", "16px")
+            property("gap", "var(--mpc-space-4)")
             property("align-items", "center")
-            property("padding", "12px 0")
+            property("padding", "var(--mpc-space-3) 0")
         }
         ".grow" style { property("flex", "1") }
         ".radio-row" style {
             property("display", "flex")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
             property("align-items", "flex-start")
-            property("padding", "8px 0")
+            property("padding", "var(--mpc-space-2) 0")
         }
         ".settings-heading" style {
             property("font-size", "18px")
             property("font-weight", "700")
-            property("margin-top", "8px")
+            property("margin-top", "var(--mpc-space-2)")
         }
         ".project-name" style {
             property("display", "inline-flex")
@@ -343,7 +349,7 @@ internal object WebStyles : StyleSheet() {
             property("text-align", "center")
             property("font-size", "12px")
             property("line-height", "1.4")
-            property("padding-top", "8px")
+            property("padding-top", "var(--mpc-space-2)")
         }
         "m3e-radio-group" style {
             property("display", "flex")
@@ -360,17 +366,17 @@ internal object WebStyles : StyleSheet() {
         ".filter-panes" style {
             property("display", "grid")
             property("grid-template-columns", "minmax(0, 1fr) minmax(0, 1fr)")
-            property("gap", "24px")
+            property("gap", "var(--mpc-space-6)")
         }
         ".filter-pane" style {
             property("display", "flex")
             property("flex-direction", "column")
-            property("gap", "16px")
+            property("gap", "var(--mpc-space-4)")
             property("min-width", "0")
         }
         ".filter-pane + .filter-pane" style {
-            property("border-left", "1px solid var(--md-sys-color-outline-variant)")
-            property("padding-left", "24px")
+            property("border-left", "1px solid var(--mpc-color-separator)")
+            property("padding-left", "var(--mpc-space-6)")
         }
         ".tab-row" style {
             property("display", "flex")
@@ -384,9 +390,9 @@ internal object WebStyles : StyleSheet() {
         ".option-row, .check-row" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
             property("min-height", "48px")
-            property("padding", "8px 12px")
+            property("padding", "var(--mpc-space-2) var(--mpc-space-3)")
             property("border-radius", "4px")
             property("background", "var(--md-sys-color-surface-container)")
             property("cursor", "pointer")
@@ -409,18 +415,18 @@ internal object WebStyles : StyleSheet() {
             property("width", "18px")
             property("height", "18px")
             property("margin", "3px")
-            property("border", "2px solid var(--md-sys-color-on-surface-variant)")
+            property("border", "2px solid var(--mpc-color-label-secondary)")
             property("border-radius", "2px")
         }
         ".checkmark.on" style {
-            property("background", "var(--md-sys-color-primary)")
-            property("border-color", "var(--md-sys-color-primary)")
+            property("background", "var(--mpc-color-accent)")
+            property("border-color", "var(--mpc-color-accent)")
         }
         ".checkmark.on::after" style {
             property("content", "''")
             property("width", "4px")
             property("height", "9px")
-            property("border", "solid var(--md-sys-color-on-primary)")
+            property("border", "solid var(--mpc-color-on-accent)")
             property("border-width", "0 2px 2px 0")
             property("transform", "translateY(-1px) rotate(45deg)")
         }
@@ -428,7 +434,7 @@ internal object WebStyles : StyleSheet() {
         ".picker-header" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
             property("margin-left", "-8px")
         }
         ".picker-title" style {
@@ -438,27 +444,27 @@ internal object WebStyles : StyleSheet() {
         ".picker-search" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "8px")
-            property("padding", "0 12px")
+            property("gap", "var(--mpc-space-2)")
+            property("padding", "0 var(--mpc-space-3)")
             property("min-height", "48px")
-            property("border", "1px solid var(--md-sys-color-outline)")
+            property("border", "1px solid var(--mpc-color-border-strong)")
             property("border-radius", "8px")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
         }
         ".picker-search:focus-within" style {
-            property("border-color", "var(--md-sys-color-primary)")
-            property("box-shadow", "inset 0 0 0 1px var(--md-sys-color-primary)")
+            property("border-color", "var(--mpc-color-accent)")
+            property("box-shadow", "inset 0 0 0 1px var(--mpc-color-accent)")
         }
         ".picker-search .native-input" style {
             property("flex", "1")
             property("min-width", "0")
-            property("color", "var(--md-sys-color-on-surface)")
+            property("color", "var(--mpc-color-label)")
         }
         // CourseSlotPicker
         ".slot-toolbar" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "8px")
+            property("gap", "var(--mpc-space-2)")
         }
         ".week-span" style {
             property("max-width", "220px")
@@ -466,7 +472,7 @@ internal object WebStyles : StyleSheet() {
         }
         ".slot-grid" style {
             property("display", "grid")
-            property("gap", "4px")
+            property("gap", "var(--mpc-space-1)")
             property("touch-action", "none") // a drag paints slots instead of scrolling the sheet
             property("user-select", "none")
             property("-webkit-user-select", "none")
@@ -476,20 +482,20 @@ internal object WebStyles : StyleSheet() {
             property("align-items", "center")
             property("justify-content", "center")
             property("font-size", "12px")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("color", "var(--mpc-color-label-secondary)")
         }
         ".slot" style {
             property("height", "30px")
-            property("border-radius", "6px")
+            property("border-radius", "var(--mpc-shape-badge)")
             property("background", "var(--md-sys-color-surface-container-highest)")
             property("cursor", "pointer")
         }
-        ".slot.on" style { property("background", "var(--md-sys-color-primary)") }
+        ".slot.on" style { property("background", "var(--mpc-color-accent)") }
         ".note" style { property("font-size", "12px") }
         "m3e-button.remove" style {
-            property("--m3e-tonal-button-container-color", "var(--md-sys-color-error-container)")
-            property("--m3e-tonal-button-label-text-color", "var(--md-sys-color-on-error-container)")
-            property("--m3e-tonal-button-icon-color", "var(--md-sys-color-on-error-container)")
+            property("--m3e-tonal-button-container-color", "var(--mpc-color-destructive-container)")
+            property("--m3e-tonal-button-label-text-color", "var(--mpc-color-on-destructive-container)")
+            property("--m3e-tonal-button-icon-color", "var(--mpc-color-on-destructive-container)")
         }
         // CourseDetailsView: grouped fact rows, segmented like ListItemDefaults.segmentedShapes.
         ".group-title" style {
@@ -499,7 +505,7 @@ internal object WebStyles : StyleSheet() {
         ".syllabus-title" style {
             property("font-size", "20px")
             property("font-weight", "600")
-            property("margin-top", "8px")
+            property("margin-top", "var(--mpc-space-2)")
         }
         ".fact-group" style {
             property("display", "flex")
@@ -509,8 +515,8 @@ internal object WebStyles : StyleSheet() {
         }
         ".fact-row" style {
             property("display", "flex")
-            property("gap", "16px")
-            property("padding", "12px 16px")
+            property("gap", "var(--mpc-space-4)")
+            property("padding", "var(--mpc-space-3) var(--mpc-space-4)")
             property("border-radius", "4px")
             property("background", "var(--md-sys-color-surface-container)")
             property("font-size", "14px")
@@ -534,40 +540,40 @@ internal object WebStyles : StyleSheet() {
         ".detail-section" style {
             property("display", "flex")
             property("flex-direction", "column")
-            property("gap", "8px")
-            property("padding", "16px")
-            property("border-radius", "16px")
+            property("gap", "var(--mpc-space-2)")
+            property("padding", "var(--mpc-space-4)")
+            property("border-radius", "var(--mpc-shape-card)")
             property("background", "var(--md-sys-color-surface-container)")
         }
         ".loading-row" style {
             property("flex-direction", "row")
             property("align-items", "center")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
         }
         // Syllabus text keeps the line breaks it was written with.
         ".multiline" style { property("white-space", "pre-line") }
         ".condition-row" style {
             property("display", "flex")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
         }
         ".condition-index" style { property("font-family", "ui-monospace, monospace") }
         ".detail-link" style {
-            property("color", "var(--md-sys-color-primary)")
+            property("color", "var(--mpc-color-accent)")
             property("font-weight", "500")
             property("text-decoration", "none")
-            property("padding", "4px 0")
+            property("padding", "var(--mpc-space-1) 0")
         }
         ".sheet-title" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
             property("min-width", "0")
         }
         // Lite's course dialog: facts on the left, the syllabus scrolling on its own on the right.
         ".details-columns" style {
             property("display", "grid")
             property("grid-template-columns", "minmax(0, 2fr) minmax(0, 3fr)")
-            property("gap", "24px")
+            property("gap", "var(--mpc-space-6)")
         }
         ".details-facts, .details-syllabus" style {
             property("display", "flex")
@@ -578,8 +584,8 @@ internal object WebStyles : StyleSheet() {
         ".details-facts" style { property("gap", "16px") }
         ".details-syllabus" style {
             property("gap", "20px")
-            property("padding-left", "24px")
-            property("border-left", "1px solid var(--md-sys-color-outline-variant)")
+            property("padding-left", "var(--mpc-space-6)")
+            property("border-left", "1px solid var(--mpc-color-separator)")
         }
         ".details-syllabus .detail-section" style {
             property("padding", "0")
@@ -587,12 +593,12 @@ internal object WebStyles : StyleSheet() {
         }
         ".details-syllabus .group-title" style {
             property("font-size", "14px")
-            property("color", "var(--md-sys-color-primary)")
+            property("color", "var(--mpc-color-accent)")
         }
-        ".details-syllabus .muted" style { property("color", "var(--md-sys-color-on-surface)") }
+        ".details-syllabus .muted" style { property("color", "var(--mpc-color-label)") }
         ".icon-fact" style {
             property("display", "flex")
-            property("gap", "16px")
+            property("gap", "var(--mpc-space-4)")
             property("align-items", "flex-start")
         }
         ".icon-fact .muted" style { property("font-size", "14px") }
@@ -603,7 +609,7 @@ internal object WebStyles : StyleSheet() {
         ".dialog-footer" style {
             property("display", "flex")
             property("justify-content", "flex-end")
-            property("gap", "12px")
+            property("gap", "var(--mpc-space-3)")
         }
         // Compose pins 加入/移除 under the scrolling syllabus.
         ".sheet-footer" style {
@@ -612,18 +618,18 @@ internal object WebStyles : StyleSheet() {
             property("bottom", "-24px")
             property("display", "flex")
             property("flex-direction", "column")
-            property("padding", "12px 0 36px")
+            property("padding", "var(--mpc-space-3) 0 36px")
             property("margin-bottom", "-24px")
-            property("background", "var(--m3e-sheet-surface, var(--md-sys-color-surface-container-low))")
+            property("background", "var(--m3e-sheet-surface, var(--mpc-color-surface))")
         }
-        "m3e-dialog .sheet-footer" style { property("--m3e-sheet-surface", "var(--md-sys-color-surface-container-high)") }
+        "m3e-dialog .sheet-footer" style { property("--m3e-sheet-surface", "var(--mpc-color-surface-selected)") }
         ".app-title" style {
             property("display", "inline-flex")
             property("align-items", "center")
             property("gap", "10px")
             property("font-weight", "600")
             // M3E's app bar insets its title by 8px; the content below starts at 16px. Line the pinecone up with it.
-            property("padding-inline-start", "8px")
+            property("padding-inline-start", "var(--mpc-space-2)")
         }
         ".app-logo" style {
             property("height", "30px")
@@ -635,20 +641,20 @@ internal object WebStyles : StyleSheet() {
         ".app-bar-actions" style {
             property("display", "flex")
             property("align-items", "center")
-            property("gap", "4px")
+            property("gap", "var(--mpc-space-1)")
         }
         ".toolbar-item" style {
             property("display", "inline-flex")
             property("align-items", "center")
-            property("gap", "4px")
+            property("gap", "var(--mpc-space-1)")
         }
         ".toolbar-item m3e-icon" style { property("--m3e-icon-size", "18px") }
-        ".warning" style { property("color", "var(--md-sys-color-error)") }
+        ".warning" style { property("color", "var(--mpc-color-destructive)") }
         ".preview" style { property("color", "var(--md-sys-color-tertiary)") }
         ".search-icon" style {
             property("display", "inline-flex")
-            property("padding", "0 8px 0 4px")
-            property("color", "var(--md-sys-color-on-surface-variant)")
+            property("padding", "0 var(--mpc-space-2) 0 var(--mpc-space-1)")
+            property("color", "var(--mpc-color-label-secondary)")
         }
     }
 }

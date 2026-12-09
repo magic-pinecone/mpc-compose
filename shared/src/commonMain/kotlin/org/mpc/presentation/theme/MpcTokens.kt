@@ -39,21 +39,25 @@ data class MpcTypography(
     val micro: TextStyle,
 )
 
+/** [MpcSpacingToken] as Dp. */
 object MpcSpacing {
-    val hairline = 1.dp
-    val space1 = 4.dp
-    val space2 = 8.dp
-    val space3 = 12.dp
-    val card = 14.dp
-    val space4 = 16.dp
-    val space6 = 24.dp
-    val space8 = 32.dp
+    val hairline = MpcSpacingToken.HAIRLINE.toDp()
+    val space1 = MpcSpacingToken.SPACE_1.toDp()
+    val space2 = MpcSpacingToken.SPACE_2.toDp()
+    val space3 = MpcSpacingToken.SPACE_3.toDp()
+    val card = MpcSpacingToken.CARD.toDp()
+    val space4 = MpcSpacingToken.SPACE_4.toDp()
+    val space6 = MpcSpacingToken.SPACE_6.toDp()
+    val space8 = MpcSpacingToken.SPACE_8.toDp()
 }
 
+/** [MpcShapeToken] as Compose shapes. */
 object MpcShapes {
-    val swatch = RoundedCornerShape(3.dp)
-    val block = RoundedCornerShape(4.dp)
-    val badge = RoundedCornerShape(8.dp)
-    val card = RoundedCornerShape(16.dp)
-    val sheet = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val swatch = RoundedCornerShape(MpcShapeToken.SWATCH.radiusDp.dp)
+    val block = RoundedCornerShape(MpcShapeToken.BLOCK.radiusDp.dp)
+    val badge = RoundedCornerShape(MpcShapeToken.BADGE.radiusDp.dp)
+    val card = RoundedCornerShape(MpcShapeToken.CARD.radiusDp.dp)
+    val sheet = RoundedCornerShape(topStart = MpcShapeToken.SHEET.radiusDp.dp, topEnd = MpcShapeToken.SHEET.radiusDp.dp)
 }
+
+private fun MpcSpacingToken.toDp() = dp.dp
