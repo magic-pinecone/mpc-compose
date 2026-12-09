@@ -58,7 +58,7 @@ class CourseSearchViewModel(
         query: String,
     ) {
         _uiState.update {
-            it.copy(semester = semester, query = query).withSuggestions()
+            it.copy(semester = semester, query = query).withSuggestions(catalog)
         }
     }
 
@@ -118,7 +118,7 @@ class CourseSearchViewModel(
             }.onSuccess { result ->
                 catalog = result
                 _uiState.update {
-                    it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions()
+                    it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions(catalog)
                 }
                 showResult(result, query)
             }.onFailure(::acceptSearchFailure)
@@ -127,14 +127,10 @@ class CourseSearchViewModel(
 
     private fun updateFilters(transform: (List<CourseFilter>) -> List<CourseFilter>) {
         _uiState.update {
-            it.copy(filters = transform(it.filters)).withSuggestions()
+            it.copy(filters = transform(it.filters)).withSuggestions(catalog)
         }
         onSearch()
     }
-
-    private fun CourseSearchUiState.withSuggestions(): CourseSearchUiState = copy(
-        suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
-    )
 
     private fun showResult(
         catalog: CourseResult,
@@ -156,3 +152,7 @@ class CourseSearchViewModel(
         }
     }
 }
+
+private fun CourseSearchUiState.withSuggestions(catalog: CourseResult?): CourseSearchUiState = copy(
+    suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
+)
