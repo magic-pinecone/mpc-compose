@@ -1,5 +1,6 @@
 package org.mpc.domain.model
 
+import kotlinx.serialization.Serializable
 import kotlin.jvm.JvmInline
 
 data class CourseSummary(
@@ -49,6 +50,7 @@ value class CourseSerialNo(
     }
 }
 
+@Serializable
 data class CourseTime(
     val day: CourseDay,
     val period: CoursePeriod,
