@@ -1,6 +1,9 @@
 package org.mpc.web.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -14,13 +17,18 @@ import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseSerialNo
 import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseType
+import org.mpc.domain.search.SelectionFilter
+import org.mpc.domain.search.filterBySelection
 import org.mpc.presentation.formatting.departmentText
 import org.mpc.presentation.formatting.enrollmentText
 import org.mpc.presentation.formatting.label
 import org.mpc.presentation.formatting.primaryMetadataText
 import org.mpc.presentation.formatting.scheduleDescription
 import org.mpc.presentation.formatting.selectionActionDescription
+import org.mpc.presentation.state.CatalogRefresh
 import org.mpc.presentation.state.CourseSearchResultUiState
+import org.mpc.presentation.state.ResultPage
+import org.mpc.presentation.state.page
 import org.mpc.presentation.viewModel.CourseSearchViewModel
 import org.mpc.web.ui.mpc.ButtonVariant
 import org.mpc.web.ui.mpc.MpcActionList
@@ -33,21 +41,52 @@ import org.mpc.web.ui.mpc.MpcListAction
 import org.mpc.web.ui.mpc.MpcProgress
 import org.mpc.web.ui.mpc.MpcSearchBar
 import org.mpc.web.ui.mpc.MpcSheet
+import org.w3c.dom.HTMLElement
+import kotlin.js.Date
+import kotlin.time.Instant
 
-// Rendering the whole catalog at once is slow on phones; a search narrows it down.
-private const val MAX_RESULTS = 100
+/**
+ * What the catalog shows beyond the view model's search: the Selection filters and the page. It lives in [App] so
+ * both survive switching to the 課表 tab and back.
+ */
+@Stable
+internal class CatalogViewState {
+    var selectionFilters by mutableStateOf(emptySet<SelectionFilter>())
 
-/** Compose's CourseCatalogScreen: search bar with filters, filter chips, then suggestions or results. */
+    // The page belongs to the question it was picked for: a new keyword or filter starts again at the first page
+    // (and going back to an earlier question doesn't bring its page back), while a new answer to the same question
+    // (a refresh, an edit to the Selection) keeps it.
+    private var page by mutableStateOf(PagePosition(question = null, index = 0))
+
+    fun pageIndex(question: Any): Int = if (page.question == question) page.index else 0
+
+    fun showPage(question: Any, index: Int) {
+        page = PagePosition(question, index)
+    }
+
+    /** Forgets the page of an earlier question; call it after composing [question]. */
+    fun settle(question: Any) {
+        if (page.question != question) page = PagePosition(question, 0)
+    }
+
+    private data class PagePosition(val question: Any?, val index: Int)
+}
+
+/** Compose's CourseCatalogScreen: search bar with filters, filter chips, then suggestions or a page of results. */
 @Composable
 internal fun CatalogPane(
     viewModel: CourseSearchViewModel,
-    selected: Set<CourseSerialNo>,
+    viewState: CatalogViewState,
+    selected: Map<CourseSerialNo, CourseSummary>,
     onToggle: (CourseSummary) -> Unit,
     onOpen: (CourseSummary) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
     var focused by remember { mutableStateOf(false) }
     var showsFilters by remember { mutableStateOf(false) }
+    val selectionFilters = viewState.selectionFilters
+    val filterCount = state.filters.size + selectionFilters.size
+    val scroller = remember { arrayOfNulls<HTMLElement>(1) }
 
     Div({ classes("search") }) {
         MpcSearchBar(
@@ -60,24 +99,50 @@ internal fun CatalogPane(
         ) {
             MpcBadgedIconButton(
                 icon = "filter_list",
-                label = "篩選條件，已套用 ${state.filters.size} 項",
-                count = state.filters.size,
+                label = "篩選條件，已套用 $filterCount 項",
+                count = filterCount,
                 onClick = { showsFilters = true },
                 slot = "trailing",
             )
         }
     }
 
-    if (state.filters.isNotEmpty()) {
+    if (filterCount > 0) {
         Div({ classes("chip-row") }) {
             state.filters.forEach { filter ->
                 MpcInputChip(filter.label(), "移除${filter.label()}") { viewModel.removeFilter(filter) }
             }
+            selectionFilters.forEach { filter ->
+                MpcInputChip(filter.label(), "移除${filter.label()}") { viewState.selectionFilters -= filter }
+            }
         }
     }
 
-    Div({ classes("scroll") }) {
-        if (focused && state.suggestions.isNotEmpty()) {
+    val showsSuggestions = focused && state.suggestions.isNotEmpty()
+    val success = state.result as? CourseSearchResultUiState.Success
+    // Selection filters run over the whole result, then the result is paged.
+    val shown = remember(success, selectionFilters, selected) {
+        success?.result?.courses?.filterBySelection(selectionFilters, selected.values)
+    }
+    val question = listOf(state.query, state.filters, selectionFilters)
+    val page = shown?.page(viewState.pageIndex(question))
+
+    if (!showsSuggestions && success != null && page != null) {
+        ResultSummary(page, success.result.lastUpdated, state.refresh)
+    }
+
+    SideEffect { viewState.settle(question) }
+    // A new page or a new question starts at the top of the list.
+    LaunchedEffect(question, page?.index) { scroller[0]?.scrollTop = 0.0 }
+
+    Div({
+        classes("scroll")
+        ref { element ->
+            scroller[0] = element
+            onDispose { scroller[0] = null }
+        }
+    }) {
+        if (showsSuggestions) {
             // CourseFilterSuggestionList: suggestions take over the results while typing.
             MpcActionList {
                 state.suggestions.forEach { filter ->
@@ -85,18 +150,22 @@ internal fun CatalogPane(
                 }
             }
         } else {
-            when (val result = state.result) {
+            when (state.result) {
                 CourseSearchResultUiState.Loading -> Div({ classes("status") }) { MpcProgress() }
-                is CourseSearchResultUiState.Failure -> Div({ classes("status") }) { Text("無法載入課程，請稍後再試。") }
-                is CourseSearchResultUiState.Success -> Div({ classes("cards") }) {
-                    val courses = result.result.courses
-                    if (courses.isEmpty()) Div({ classes("status", "muted") }) { Text("找不到符合的課程") }
-                    courses.take(MAX_RESULTS).forEach { course ->
-                        CourseCard(course, course.serialNo in selected, onOpen = { onOpen(course) }, onToggle = { onToggle(course) })
+
+                is CourseSearchResultUiState.Failure -> Div({ classes("status", "column") }) {
+                    Div { Text("無法載入課程，請稍後再試。") }
+                    MpcButton("重試", viewModel::refresh, variant = ButtonVariant.TONAL, icon = "refresh")
+                }
+
+                is CourseSearchResultUiState.Success -> if (page != null) {
+                    Div({ classes("cards") }) {
+                        if (page.items.isEmpty()) Div({ classes("status", "muted") }) { Text("找不到符合的課程") }
+                        page.items.forEach { course ->
+                            CourseCard(course, course.serialNo in selected, onOpen = { onOpen(course) }, onToggle = { onToggle(course) })
+                        }
                     }
-                    if (courses.size > MAX_RESULTS) {
-                        Div({ classes("status", "muted") }) { Text("顯示前 $MAX_RESULTS 筆，共 ${courses.size} 筆，請輸入更多關鍵字") }
-                    }
+                    if (page.pageCount > 1) Pager(page) { viewState.showPage(question, it) }
                 }
             }
         }
@@ -107,10 +176,61 @@ internal fun CatalogPane(
         wide = true,
         onClose = { showsFilters = false },
         title = "篩選課程",
-        action = { MpcButton("清除", viewModel::clearFilters, enabled = state.filters.isNotEmpty()) },
+        action = {
+            MpcButton("清除", {
+                viewModel.clearFilters()
+                viewState.selectionFilters = emptySet()
+            }, enabled = filterCount > 0)
+        },
     ) {
-        CourseFilterContent(state.filters, state.filterOptions, viewModel)
+        CourseFilterContent(
+            filters = state.filters,
+            options = state.filterOptions,
+            viewModel = viewModel,
+            selectionFilters = selectionFilters,
+            onSelectionFiltersChange = { viewState.selectionFilters = it },
+        )
     }
+}
+
+/** Lite's CourseResultSummary: which courses this page shows, and how fresh the catalog is. */
+@Composable
+private fun ResultSummary(
+    page: ResultPage<CourseSummary>,
+    lastUpdated: Instant,
+    refresh: CatalogRefresh,
+) {
+    Div({ classes("result-summary", "muted") }) {
+        Span {
+            if (page.total > 0) Text("顯示 ${page.firstNumber}–${page.lastNumber} / ${page.total} 門課程")
+        }
+        when (refresh) {
+            CatalogRefresh.REFRESHING -> Span { Text("更新中…") }
+            CatalogRefresh.FAILED -> Span({ classes("warning") }) { Text("更新失敗，保留目前結果") }
+            CatalogRefresh.IDLE -> Span { Text("更新於 ${lastUpdated.toLocalMinute()}") }
+        }
+    }
+}
+
+/** Lite's CoursePaginationControls. */
+@Composable
+private fun Pager(
+    page: ResultPage<CourseSummary>,
+    onPageChange: (Int) -> Unit,
+) {
+    Div({ classes("pager") }) {
+        MpcButton("上一頁", { onPageChange(page.index - 1) }, enabled = page.hasPrevious, icon = "chevron_left")
+        Span({ classes("muted") }) { Text("第 ${page.index + 1} / ${page.pageCount} 頁") }
+        MpcButton("下一頁", { onPageChange(page.index + 1) }, enabled = page.hasNext, trailingIcon = "chevron_right")
+    }
+}
+
+/** Lite's format, yyyy-MM-dd HH:mm, in the browser's time zone. */
+private fun Instant.toLocalMinute(): String {
+    val date = Date(toEpochMilliseconds().toDouble())
+    fun Int.twoDigits() = toString().padStart(2, '0')
+    return "${date.getFullYear()}-${(date.getMonth() + 1).twoDigits()}-${date.getDate().twoDigits()} " +
+        "${date.getHours().twoDigits()}:${date.getMinutes().twoDigits()}"
 }
 
 /** Compose's CourseCard: title and type badge, metadata, Lite's fact chips, then schedule with 加入/移除. */

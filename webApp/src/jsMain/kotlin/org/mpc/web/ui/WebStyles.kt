@@ -131,6 +131,27 @@ internal object WebStyles : StyleSheet() {
             property("display", "flex")
             property("justify-content", "center")
         }
+        ".status.column" style {
+            property("flex-direction", "column")
+            property("align-items", "center")
+            property("gap", "12px")
+        }
+        // Lite's CourseResultSummary: the count on the left, the catalog's freshness on the right.
+        ".result-summary" style {
+            property("display", "flex")
+            property("flex-wrap", "wrap")
+            property("justify-content", "space-between")
+            property("gap", "4px 12px")
+            property("padding", "0 16px 8px")
+            property("font-size", "12px")
+        }
+        ".pager" style {
+            property("display", "flex")
+            property("align-items", "center")
+            property("justify-content", "center")
+            property("gap", "8px")
+            property("padding", "0 16px 24px")
+        }
         ".pane-header" style {
             property("display", "flex")
             property("align-items", "center")
@@ -285,6 +306,7 @@ internal object WebStyles : StyleSheet() {
             property("grid-template-columns", "repeat(3, minmax(0, 1fr))")
             property("gap", "8px")
         }
+        ".chip-grid.two" style { property("grid-template-columns", "repeat(2, minmax(0, 1fr))") }
         ".chip-grid m3e-filter-chip" style {
             property("width", "100%")
             property("text-align", "center") // the label stretches inside the shadow root; text-align inherits into it

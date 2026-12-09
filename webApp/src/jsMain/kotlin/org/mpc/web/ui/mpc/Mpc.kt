@@ -48,6 +48,7 @@ internal fun MpcButton(
     slot: String? = null,
     ariaLabel: String? = null,
     stopPropagation: Boolean = false,
+    trailingIcon: String? = null,
 ) {
     M3e(
         "m3e-button",
@@ -67,6 +68,7 @@ internal fun MpcButton(
     ) {
         icon?.let { MpcIcon(it, slot = "icon") }
         Text(text)
+        trailingIcon?.let { MpcIcon(it, slot = "trailing-icon") }
     }
 }
 

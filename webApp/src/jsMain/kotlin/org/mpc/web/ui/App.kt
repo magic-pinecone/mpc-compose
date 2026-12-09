@@ -16,7 +16,9 @@ import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.model.CourseType
 import org.mpc.domain.repository.CourseRepository
 import org.mpc.domain.share.ShareCode
+import org.mpc.presentation.state.CatalogRefresh
 import org.mpc.presentation.state.CoursePlanUiState
+import org.mpc.presentation.state.CourseSearchResultUiState
 import org.mpc.presentation.viewModel.AppSettingsViewModel
 import org.mpc.presentation.viewModel.CoursePlanViewModel
 import org.mpc.presentation.viewModel.CourseSearchViewModel
@@ -53,6 +55,7 @@ internal class AppViewModels(
 internal fun App(viewModels: AppViewModels) {
     val settings by viewModels.settings.settings.collectAsState()
     val planState by viewModels.plan.uiState.collectAsState()
+    val searchState by viewModels.search.uiState.collectAsState()
     val draft = planState as? CoursePlanUiState.Success
     val selected = draft?.plan?.selectedCourses.orEmpty()
     val isLarge = rememberMedia(LARGE_UP)
@@ -66,6 +69,7 @@ internal fun App(viewModels: AppViewModels) {
     val scope = rememberCoroutineScope()
 
     var view by remember { mutableStateOf(CoursePlanningView.CATALOG) }
+    val catalogViewState = remember { CatalogViewState() }
     var showsSettings by remember { mutableStateOf(false) }
     var showsSelected by remember { mutableStateOf(false) }
     var detailsCourse by remember { mutableStateOf<CourseSummary?>(null) }
@@ -88,6 +92,12 @@ internal fun App(viewModels: AppViewModels) {
     MpcTheme(settings.themeMode.scheme()) {
         Div({ classes("app") }) {
             MpcAppBar("神奇松果 Lite", logo = "icons/logo.png") {
+                // Lite: 重新整理 belongs to the course list, so it shows wherever the list does.
+                if (isLarge || view == CoursePlanningView.CATALOG) {
+                    val isBusy = searchState.result == CourseSearchResultUiState.Loading ||
+                        searchState.refresh == CatalogRefresh.REFRESHING
+                    MpcIconButton("refresh", "重新整理", viewModels.search::refresh, enabled = !isBusy)
+                }
                 // Android's app bar: 儲存 sits next to settings, so it's reachable from both tabs.
                 val canSave = draft?.canSaveOrDiscard == true
                 if (isNarrow) {
@@ -106,7 +116,13 @@ internal fun App(viewModels: AppViewModels) {
             Div({ classes(if (isLarge) listOf("panes", "split") else listOf("panes")) }) {
                 if (isLarge || view == CoursePlanningView.CATALOG) {
                     Div({ classes("pane") }) {
-                        CatalogPane(viewModels.search, selected.keys, onToggle = toggle, onOpen = { detailsCourse = it })
+                        CatalogPane(
+                            viewModel = viewModels.search,
+                            viewState = catalogViewState,
+                            selected = selected,
+                            onToggle = toggle,
+                            onOpen = { detailsCourse = it },
+                        )
                     }
                 }
                 if (isLarge || view == CoursePlanningView.TIMETABLE) {

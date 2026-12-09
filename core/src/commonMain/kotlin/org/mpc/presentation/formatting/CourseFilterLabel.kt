@@ -2,6 +2,7 @@ package org.mpc.presentation.formatting
 
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.SeatAvailability
+import org.mpc.domain.search.SelectionFilter
 
 public fun CourseFilter.label(): String = when (this) {
     is CourseFilter.Teacher -> "老師：$name"
@@ -20,4 +21,9 @@ public fun CourseFilter.label(): String = when (this) {
     }
 
     is CourseFilter.Schedule -> "時段：${slots.size} 節"
+}
+
+public fun SelectionFilter.label(): String = when (this) {
+    SelectionFilter.NO_CONFLICT -> "不衝堂"
+    SelectionFilter.SELECTED_ONLY -> "已加入課表"
 }

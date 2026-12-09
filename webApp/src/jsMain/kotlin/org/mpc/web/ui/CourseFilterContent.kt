@@ -21,6 +21,7 @@ import org.mpc.domain.model.CourseTime
 import org.mpc.domain.model.CourseType
 import org.mpc.domain.model.SeatAvailability
 import org.mpc.domain.model.SlotMatch
+import org.mpc.domain.search.SelectionFilter
 import org.mpc.presentation.formatting.label
 import org.mpc.presentation.state.CourseFilterOptions
 import org.mpc.presentation.state.FULL_WEEK
@@ -76,16 +77,25 @@ private enum class OptionPicker(
     }.toSet()
 }
 
-/** Compose's CourseFilterSheetContent: 篩選 and 時段 side by side from [MEDIUM_UP], otherwise as two tabs. */
+/**
+ * Compose's CourseFilterSheetContent: 篩選 and 時段 side by side from [MEDIUM_UP], otherwise as two tabs. 篩選 also
+ * holds Lite's view options as [selectionFilters], which depend on the Selection.
+ */
 @Composable
 internal fun CourseFilterContent(
     filters: List<CourseFilter>,
     options: CourseFilterOptions,
     viewModel: CourseSearchViewModel,
+    selectionFilters: Set<SelectionFilter>,
+    onSelectionFiltersChange: (Set<SelectionFilter>) -> Unit,
 ) {
     var tab by remember { mutableStateOf(FilterTab.FILTERS) }
     var picker by remember { mutableStateOf<OptionPicker?>(null) }
-    val filtersPane = @Composable { FiltersPane(filters, options, viewModel, picker) { picker = it } }
+    val filtersPane = @Composable {
+        FiltersPane(filters, options, viewModel, picker, onPickerChange = { picker = it }) {
+            SelectionChoices(selectionFilters, onSelectionFiltersChange)
+        }
+    }
     val schedulePane = @Composable { SchedulePane(filters, viewModel) }
 
     Div({ classes("sheet-body") }) {
@@ -113,6 +123,7 @@ private fun FiltersPane(
     viewModel: CourseSearchViewModel,
     picker: OptionPicker?,
     onPickerChange: (OptionPicker?) -> Unit,
+    selectionChoices: @Composable () -> Unit,
 ) {
     if (picker != null) {
         // Keyed so each picker starts with an empty search.
@@ -130,6 +141,7 @@ private fun FiltersPane(
         }
         return
     }
+    selectionChoices()
     ExclusiveChoice(
         "課程類型",
         listOf(null, CourseFilter.Type(CourseType.REQUIRED), CourseFilter.Type(CourseType.ELECTIVE)),
@@ -174,6 +186,24 @@ private fun FiltersPane(
             }
         }
     }
+}
+
+/** Lite's 檢視選項, as chips that filter the whole result against the Selection, unsaved changes included. */
+@Composable
+private fun SelectionChoices(
+    selected: Set<SelectionFilter>,
+    onSelectedChange: (Set<SelectionFilter>) -> Unit,
+) {
+    Div({ classes("section-label") }) { Text("課表") }
+    Div({ classes("chip-grid", "two") }) {
+        SelectionFilter.entries.forEach { filter ->
+            val isSelected = filter in selected
+            MpcFilterChip(filter.label(), isSelected) {
+                onSelectedChange(if (isSelected) selected - filter else selected + filter)
+            }
+        }
+    }
+    Div({ classes("muted", "note") }) { Text("不衝堂：上課時間不與已加入課表的課程重疊。") }
 }
 
 /** A single-choice row where 全部 (null) means no filter of that kind. */
