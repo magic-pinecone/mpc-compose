@@ -31,7 +31,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.zacsweers.metrox.viewmodel.metroViewModel
 import org.mpc.domain.model.CourseSummary
-import org.mpc.domain.model.SlotMatch
 import org.mpc.presentation.state.CoursePlanUiState
 import org.mpc.presentation.viewModel.CoursePlanViewModel
 import org.mpc.presentation.viewModel.CourseSearchViewModel
@@ -150,12 +149,7 @@ fun CourseCatalogScreen(
         CourseFilterSheet(
             filters = searchUiState.filters,
             options = searchUiState.filterOptions,
-            actions = CourseFilterActions(
-                onAdd = searchViewModel::addFilter,
-                onRemove = searchViewModel::removeFilter,
-                onClear = searchViewModel::clearFilters,
-                onScheduleChange = { slots -> searchViewModel.setSchedule(slots, SlotMatch.FITS_WITHIN) },
-            ),
+            onApply = searchViewModel::setFilters,
             onDismissRequest = { showsFilterSheet = false },
         )
     }

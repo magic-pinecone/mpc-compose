@@ -25,6 +25,9 @@ import org.mpc.presentation.state.CourseSearchError
 import org.mpc.presentation.state.CourseSearchResultUiState
 import org.mpc.presentation.state.CourseSearchUiState
 import org.mpc.presentation.state.courseFilterOptions
+import org.mpc.presentation.state.withFilter
+import org.mpc.presentation.state.withSchedule
+import org.mpc.presentation.state.withoutFilter
 
 @Inject
 @ViewModelKey
@@ -55,12 +58,12 @@ class CourseSearchViewModel(
         query: String,
     ) {
         _uiState.update {
-            it.copy(semester = semester, query = query).withSuggestions()
+            it.copy(semester = semester, query = query).withSuggestions(catalog)
         }
     }
 
     fun addFilter(filter: CourseFilter) {
-        updateFilters { filters -> if (filter in filters) filters else filters + filter }
+        updateFilters { filters -> filters.withFilter(filter) }
     }
 
     fun pickSuggestion(filter: CourseFilter) {
@@ -69,26 +72,22 @@ class CourseSearchViewModel(
     }
 
     fun removeFilter(filter: CourseFilter) {
-        updateFilters { filters -> filters - filter }
+        updateFilters { filters -> filters.withoutFilter(filter) }
     }
 
     fun clearFilters() {
         updateFilters { emptyList() }
     }
 
+    fun setFilters(filters: List<CourseFilter>) {
+        if (filters != uiState.value.filters) updateFilters { filters }
+    }
+
     fun setSchedule(
         slots: Set<CourseTime>,
         match: SlotMatch,
     ) {
-        updateFilters { filters ->
-            val position = filters.indexOfFirst { it is CourseFilter.Schedule }
-            val others = filters.filterNot { it is CourseFilter.Schedule }
-            when {
-                slots.isEmpty() -> others
-                position < 0 -> others + CourseFilter.Schedule(slots, match)
-                else -> others.toMutableList().apply { add(position, CourseFilter.Schedule(slots, match)) }
-            }
-        }
+        updateFilters { filters -> filters.withSchedule(slots, match) }
     }
 
     fun onSearch() {
@@ -119,7 +118,7 @@ class CourseSearchViewModel(
             }.onSuccess { result ->
                 catalog = result
                 _uiState.update {
-                    it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions()
+                    it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions(catalog)
                 }
                 showResult(result, query)
             }.onFailure(::acceptSearchFailure)
@@ -128,14 +127,10 @@ class CourseSearchViewModel(
 
     private fun updateFilters(transform: (List<CourseFilter>) -> List<CourseFilter>) {
         _uiState.update {
-            it.copy(filters = transform(it.filters)).withSuggestions()
+            it.copy(filters = transform(it.filters)).withSuggestions(catalog)
         }
         onSearch()
     }
-
-    private fun CourseSearchUiState.withSuggestions(): CourseSearchUiState = copy(
-        suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
-    )
 
     private fun showResult(
         catalog: CourseResult,
@@ -157,3 +152,7 @@ class CourseSearchViewModel(
         }
     }
 }
+
+private fun CourseSearchUiState.withSuggestions(catalog: CourseResult?): CourseSearchUiState = copy(
+    suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
+)

@@ -35,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,12 +43,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowSizeClass
+import kotlinx.serialization.json.Json
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseTime
 import org.mpc.domain.model.CourseType
 import org.mpc.domain.model.SeatAvailability
+import org.mpc.domain.model.SlotMatch
 import org.mpc.presentation.formatting.label
 import org.mpc.presentation.state.CourseFilterOptions
+import org.mpc.presentation.state.withFilter
+import org.mpc.presentation.state.withSchedule
+import org.mpc.presentation.state.withoutFilter
 import org.mpc.presentation.theme.MpcTheme
 import org.mpc.presentation.views.courseFilters.CourseSlotPicker
 
@@ -73,24 +79,43 @@ internal class CourseFilterActions(
     val onScheduleChange: (Set<CourseTime>) -> Unit,
 )
 
+/**
+ * The sheet edits a draft of [filters] and hands it to [onApply] when it's dismissed, so the results behind it, which
+ * the sheet covers anyway, don't re-search on every tap.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Suppress("DEPRECATION") // The replacement state API has no skipPartiallyExpanded equivalent in this alpha.
 @Composable
 internal fun CourseFilterSheet(
     filters: List<CourseFilter>,
     options: CourseFilterOptions,
-    actions: CourseFilterActions,
+    onApply: (List<CourseFilter>) -> Unit,
     onDismissRequest: () -> Unit,
 ) {
+    var draft by rememberSaveable(stateSaver = CourseFilterDraftSaver) { mutableStateOf(filters) }
+    val actions = CourseFilterActions(
+        onAdd = { draft = draft.withFilter(it) },
+        onRemove = { draft = draft.withoutFilter(it) },
+        onClear = { draft = emptyList() },
+        onScheduleChange = { slots -> draft = draft.withSchedule(slots, SlotMatch.FITS_WITHIN) },
+    )
     ModalBottomSheet(
-        onDismissRequest = onDismissRequest,
+        onDismissRequest = {
+            onApply(draft)
+            onDismissRequest()
+        },
         // The option pickers scroll long lists, so open at full height instead of a half-way detent.
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = if (isWideWindow()) WIDE_SHEET_WIDTH else BottomSheetDefaults.SheetMaxWidth,
     ) {
-        CourseFilterSheetContent(filters = filters, options = options, actions = actions)
+        CourseFilterSheetContent(filters = draft, options = options, actions = actions)
     }
 }
+
+private val CourseFilterDraftSaver = Saver<List<CourseFilter>, String>(
+    save = { Json.encodeToString(it) },
+    restore = { Json.decodeFromString(it) },
+)
 
 private val WIDE_SHEET_WIDTH = 880.dp
 
