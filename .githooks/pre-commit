@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
-echo "Running detekt check..."
-OUTPUT="/tmp/detekt-$(date +%s)"
-./gradlew detekt -Pprecommit=true \
-	:shared:detekt \
-	:shared:detektMainAndroid \
-	:androidApp:detektDebug >"$OUTPUT"
-EXIT_CODE=$?
-if [ $EXIT_CODE -ne 0 ]; then
-	cat "$OUTPUT"
-	rm "$OUTPUT"
-	echo "***********************************************"
-	echo "                 detekt failed                 "
-	echo " Please fix the above issues before committing "
-	echo "***********************************************"
-	exit $EXIT_CODE
+set -euo pipefail
+
+check_kotlin=false
+check_swift=false
+while IFS= read -r -d '' path; do
+    case "$path" in
+        *.kt|*.kts|.editorconfig|config/detekt/*) check_kotlin=true ;;
+        *.swift|.swiftlint.yml) check_swift=true ;;
+        *) continue ;;
+    esac
+
+    if ! git diff --quiet -- "$path"; then
+        printf 'Stage or set aside unstaged edits to %s before committing.\n' "$path" >&2
+        exit 1
+    fi
+done < <(git diff --cached --name-only --diff-filter=ACMRT -z)
+
+if "$check_kotlin"; then
+    echo "Checking Kotlin formatting and lint..."
+    tasks=(ktlintCheck :shared:detektMainAndroid :shared:detektHostTestAndroid :androidApp:detektDebug)
+    if [[ -f core/build.gradle.kts ]]; then
+        tasks+=(:core:detektMainAndroid :core:detektHostTestAndroid)
+    fi
+    ./gradlew -Pprecommit=true "${tasks[@]}"
 fi
-rm "$OUTPUT"
+
+if "$check_swift"; then
+    echo "Checking Swift formatting and lint..."
+    swiftlint lint --config .swiftlint.yml --no-cache iosApp/iosApp
+fi

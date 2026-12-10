@@ -61,6 +61,8 @@ fun CourseCatalogViewBinding(
                 is CourseSearchAction.SetSchedule -> searchViewModel.setSchedule(action.slots, action.match)
 
                 CourseSearchAction.ClearFilters -> searchViewModel.clearFilters()
+
+                is CourseSearchAction.SetFilters -> searchViewModel.setFilters(action.filters)
             }
         }
     }

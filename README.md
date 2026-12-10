@@ -70,6 +70,12 @@ Run all configured project checks:
 
 The full check also requires [SwiftLint](https://github.com/realm/SwiftLint) to be installed.
 
+Enable the pre-commit hook once per clone to check staged Kotlin and Swift changes for lint and formatting violations.
+
+```bash
+git config --local core.hooksPath .githooks
+```
+
 ## Acknowledgements
 
 - **App icon**: Designed by **Jui-Ting Wu**.

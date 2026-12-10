@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import org.mpc.bridge.CourseFilterDraft
 import org.mpc.bridge.CoursePlanBridge
 import org.mpc.bridge.CourseSearchBridge
 import org.mpc.bridge.PortalBridge
@@ -176,13 +177,14 @@ fun createIosSharedHost(htmlParser: HtmlParser): IosSharedHost {
 /** The URL the in-app browser opens for a link in ee-class content, or null when the system should open it. */
 fun IosSharedHost.campusLinkUrl(url: String): String? = appGraph.campusSessions.browserEntry(url)
 
-fun IosSharedHost.courseSlotPickerController(bridge: CourseSearchBridge): UIViewController = ComposeUIViewController {
+/** The filter sheet's slot grid, editing the sheet's [draft]. */
+fun IosSharedHost.courseSlotPickerController(draft: CourseFilterDraft): UIViewController = ComposeUIViewController {
     ProvideAppDependencies(appGraph) {
         ThemedContent {
-            val snapshot by bridge.catalogSnapshot.collectAsStateWithLifecycle()
+            val filters by draft.filters.collectAsStateWithLifecycle()
             CourseSlotPicker(
-                selected = snapshot.filters.filterIsInstance<CourseFilter.Schedule>().firstOrNull()?.slots.orEmpty(),
-                onSelectedChange = { slots -> bridge.setSchedule(slots, SlotMatch.FITS_WITHIN) },
+                selected = filters.filterIsInstance<CourseFilter.Schedule>().firstOrNull()?.slots.orEmpty(),
+                onSelectedChange = { slots -> draft.setSchedule(slots, SlotMatch.FITS_WITHIN) },
                 modifier = Modifier.padding(MpcSpacing.space4),
             )
         }

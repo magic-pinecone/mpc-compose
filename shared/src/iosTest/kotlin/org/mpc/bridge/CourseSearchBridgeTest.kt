@@ -4,6 +4,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -68,6 +69,26 @@ val courseSearchBridgeTests by testSuite {
                     CourseSearchAction.Submit("115-1", ""),
                 ),
                 bridge.actions.take(7).toList(),
+            )
+        }
+    }
+
+    test("a filter draft starts from the current filters and sends nothing until applied") {
+        runTest {
+            val bridge = CourseSearchBridge()
+            val department = CourseFilter.Department("數學系")
+            val monday1 = CourseTime(CourseDay.MONDAY, CoursePeriod.ONE)
+            bridge.updateCatalogSnapshot(CourseCatalogSnapshot(filters = listOf(department)))
+
+            val draft = bridge.filterDraft()
+            draft.setSchedule(setOf(monday1), SlotMatch.FITS_WITHIN)
+            draft.removeFilter(department)
+            assertEquals(listOf(department), bridge.catalogSnapshot.value.filters)
+
+            draft.apply()
+            assertEquals(
+                CourseSearchAction.SetFilters(listOf(CourseFilter.Schedule(setOf(monday1), SlotMatch.FITS_WITHIN))),
+                bridge.actions.first(),
             )
         }
     }
