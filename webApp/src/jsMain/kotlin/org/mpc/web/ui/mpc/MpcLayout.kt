@@ -2,6 +2,7 @@ package org.mpc.web.ui.mpc
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,15 +78,27 @@ internal fun MpcAppBar(
 
 /**
  * Compose's SearchBarDefaults.InputField. The input is a native element so typing, the caret and Chinese IME
- * behave as the browser does; it's uncontrolled so composition isn't interrupted.
+ * behave as the browser does. The query lives with the caller, so the input starts from it when it's built again
+ * (a tab switch) and follows it when it changes other than by typing (a picked suggestion clears it).
+ *
+ * A change to the composed [query] prompts the write, but what's written is [latestQuery]: composition can be a
+ * keystroke behind the input, and writing that older query would drop the keystroke and cancel an IME composition.
+ * Typing keeps the two equal, so the input is only written when something else changed the query.
  */
 @Composable
 internal fun MpcSearchBar(
     placeholder: String,
+    query: String,
+    latestQuery: () -> String,
     onQueryChange: (String) -> Unit,
     onFocusChange: (Boolean) -> Unit,
     trailing: @Composable () -> Unit,
 ) {
+    val input = remember { arrayOfNulls<HTMLInputElement>(1) }
+    LaunchedEffect(query) {
+        val latest = latestQuery()
+        input[0]?.let { if (it.value != latest) it.value = latest }
+    }
     M3e(
         "m3e-search-bar",
         mapOf("clearable" to "", "clear-label" to "清除搜尋"),
@@ -96,6 +109,11 @@ internal fun MpcSearchBar(
             classes("search-icon")
         }) { MpcIcon("search") }
         Input(InputType.Search) {
+            ref { element ->
+                element.value = latestQuery()
+                input[0] = element
+                onDispose { input[0] = null }
+            }
             attr("slot", "input")
             classes("native-input")
             placeholder(placeholder)
@@ -115,6 +133,9 @@ private const val FOCUS_OUT_DELAY_MS = 150
 /**
  * Compose's ModalBottomSheet on phones and a dialog from [MEDIUM_UP], as Lite does. The header is the title with
  * an optional [badge] (the course type) and [action] (清除) on the right; a [wide] dialog fits two panes. Content stays mounted so the sheet can measure it as it opens.
+ *
+ * Every way of closing it (✕, Esc, the backdrop, a swipe, [open] going false) asks [onCloseRequest] first; returning
+ * false keeps it open. [onClose] follows once it has closed.
  */
 @Composable
 internal fun MpcSheet(
@@ -124,8 +145,13 @@ internal fun MpcSheet(
     badge: String? = null,
     action: (@Composable () -> Unit)? = null,
     wide: Boolean = false,
+    onCloseRequest: () -> Boolean = { true },
     content: @Composable () -> Unit,
 ) {
+    val events: Map<String, (dynamic) -> Unit> = mapOf(
+        "closing" to { event -> if (!onCloseRequest()) event.preventDefault() },
+        "closed" to { _ -> onClose() },
+    )
     val header: @Composable () -> Unit = {
         Div({
             attr("slot", "header")
@@ -146,7 +172,7 @@ internal fun MpcSheet(
                 put("close-label", "關閉")
                 flag("open", open)
             },
-            mapOf("closed" to { _ -> onClose() }),
+            events,
             if (wide) listOf("wide") else emptyList(),
         ) {
             header()
@@ -163,10 +189,42 @@ internal fun MpcSheet(
                 put("detents", "fit")
                 flag("open", open)
             },
-            mapOf("closed" to { _ -> onClose() }),
+            events,
         ) {
             header()
             content()
+        }
+    }
+}
+
+/**
+ * Compose's AlertDialog asking to confirm [confirmLabel]. Every other way out ([dismissLabel], Esc, the backdrop) calls
+ * [onDismiss]. Put it inside the sheet it guards, so the sheet doesn't take a tap on it for a tap outside.
+ */
+@Composable
+internal fun MpcConfirmDialog(
+    open: Boolean,
+    title: String,
+    message: String,
+    confirmLabel: String,
+    dismissLabel: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    M3e(
+        "m3e-dialog",
+        buildMap { flag("open", open) },
+        mapOf("closed" to { _ -> onDismiss() }),
+        listOf("confirm"),
+    ) {
+        Span({ attr("slot", "header") }) { Text(title) }
+        Div { Text(message) }
+        Div({
+            attr("slot", "actions")
+            classes("dialog-footer")
+        }) {
+            MpcButton(dismissLabel, onDismiss)
+            MpcButton(confirmLabel, onConfirm)
         }
     }
 }

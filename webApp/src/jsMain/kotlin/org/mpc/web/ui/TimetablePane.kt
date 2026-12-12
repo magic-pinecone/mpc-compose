@@ -3,6 +3,7 @@ package org.mpc.web.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,6 +36,8 @@ import org.mpc.web.ui.mpc.MpcIconButton
 import org.mpc.web.ui.mpc.MpcList
 import org.mpc.web.ui.mpc.MpcListItem
 import org.mpc.web.ui.mpc.MpcProgress
+import org.mpc.web.ui.mpc.arrivalClasses
+import org.mpc.web.ui.mpc.rememberHasComposed
 import org.mpc.web.ui.mpc.rememberMedia
 
 private const val WEEKDAY_COUNT = 5
@@ -43,7 +46,8 @@ private const val PREVIEW_HINT = "預覽中，儲存後才會覆蓋本機課表�
 /** The Timetable under one header row: Lite's 預覽 tag, 還原 and 分享, and Compose's 已選 button. */
 @Composable
 internal fun TimetablePane(
-    draft: CoursePlanUiState.Success?,
+    planState: CoursePlanUiState,
+    onRetry: () -> Unit,
     hidesWeekend: Boolean,
     colorMode: TimetableColorMode,
     isDark: Boolean,
@@ -53,12 +57,20 @@ internal fun TimetablePane(
     onDiscard: () -> Unit,
     onShare: () -> Unit,
 ) {
-    val courses = draft?.plan?.selectedCourses?.values?.toList().orEmpty()
+    val draft = planState as? CoursePlanUiState.Success
     if (draft == null) {
         Div({ classes("pane-header") }) { Span({ classes("title") }) { Text("我的課表") } }
-        Div({ classes("status") }) { MpcProgress() }
+        if (planState is CoursePlanUiState.Failure) {
+            Div({ classes("status", "column") }) {
+                Div { Text("無法載入課表，請稍後再試。") }
+                MpcButton("重試", onRetry, variant = ButtonVariant.TONAL, icon = "refresh")
+            }
+        } else {
+            Div({ classes("status") }) { MpcProgress() }
+        }
         return
     }
+    val courses = draft.plan.selectedCourses.values.toList()
     // One row: title (and Lite's 預覽 tag), then 還原, 分享 and the 已選 button. With tabs, the preview
     // and 還原 live in the app's UnsavedBar instead, so they stay in reach from 搜尋 too.
     val isNarrow = !rememberMedia(MEDIUM_UP)
@@ -154,6 +166,7 @@ private fun Timetable(
     // Keep shuffle colours stable while courses come and go, as native does with rememberSaveable.
     var savedSlots by remember(plan.semester) { mutableStateOf<Map<String, Int>>(emptyMap()) }
     val slots = assignTimetableColorSlots(savedSlots, plan.selectedCourses.keys.map { it.value }, swatches.size)
+    val hasComposed = rememberHasComposed()
     SideEffect { if (savedSlots != slots) savedSlots = slots }
     val shuffled = remember(plan.semester) { shuffledTimetablePaletteIndices(plan.semester, swatches.size) }
 
@@ -219,33 +232,38 @@ private fun Timetable(
             val course = plan.selectedCourses[block.serialNo] ?: return@forEach
             val swatch = swatchOf(course)
             val category = course.timetableCategory().label
-            Div({
-                classes("block")
-                if (placed.laneCount > 1) classes("overlap")
-                attr("role", "button")
-                attr("tabindex", "0")
-                attr("aria-label", "${block.title}，$category，查看課程詳細資訊")
-                attr("title", block.title)
-                style {
-                    property("grid-row", "${periods.indexOf(block.time.period) + 2} / span ${block.span}")
-                    property("grid-column", "${days.indexOf(block.time.day) + 2}")
-                    if (placed.laneCount > 1) {
-                        property("width", "calc(100% / ${placed.laneCount})")
-                        property("margin-left", "calc(100% * ${placed.lane} / ${placed.laneCount})")
+            // Keyed by course and slot so an added course, not whichever block took its place, pops in; blocks
+            // already there when the timetable appears (a load, a tab switch) don't.
+            key(block.serialNo, block.time) {
+                val arrival = remember { arrivalClasses(hasComposed()) }
+                Div({
+                    classes(listOf("block") + arrival)
+                    if (placed.laneCount > 1) classes("overlap")
+                    attr("role", "button")
+                    attr("tabindex", "0")
+                    attr("aria-label", "${block.title}，$category，查看課程詳細資訊")
+                    attr("title", block.title)
+                    style {
+                        property("grid-row", "${periods.indexOf(block.time.period) + 2} / span ${block.span}")
+                        property("grid-column", "${days.indexOf(block.time.day) + 2}")
+                        if (placed.laneCount > 1) {
+                            property("width", "calc(100% / ${placed.laneCount})")
+                            property("margin-left", "calc(100% * ${placed.lane} / ${placed.laneCount})")
+                        }
+                        swatch?.let {
+                            property("background", it.fill(isDark).css())
+                            property("color", it.content(isDark).css())
+                        }
                     }
-                    swatch?.let {
-                        property("background", it.fill(isDark).css())
-                        property("color", it.content(isDark).css())
+                    onClick { onOpen(course) }
+                    onKeyDown {
+                        if (it.key == "Enter" || it.key == " ") {
+                            it.preventDefault()
+                            onOpen(course)
+                        }
                     }
-                }
-                onClick { onOpen(course) }
-                onKeyDown {
-                    if (it.key == "Enter" || it.key == " ") {
-                        it.preventDefault()
-                        onOpen(course)
-                    }
-                }
-            }) { Text(block.title) }
+                }) { Text(block.title) }
+            }
         }
         if (courses.isEmpty()) {
             Div({

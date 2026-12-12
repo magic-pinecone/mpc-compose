@@ -1,6 +1,10 @@
 package org.mpc.web.ui
 
+import org.jetbrains.compose.web.css.CSSNamedKeyframes
 import org.jetbrains.compose.web.css.StyleSheet
+import org.jetbrains.compose.web.css.media
+import org.mpc.web.ui.mpc.EXIT_MS
+import org.mpc.web.ui.mpc.SHIFT
 import org.mpc.web.ui.mpc.designTokenProperties
 
 /**
@@ -8,8 +12,35 @@ import org.mpc.web.ui.mpc.designTokenProperties
  * Mpc color role (surface-container, surface-container-highest, tertiary) read M3E's `--md-sys-color-*` directly.
  */
 internal object WebStyles : StyleSheet() {
+    // Entrances only: Compose HTML removes an element at once, so there's nothing to animate on the way out.
+    private val fade by keyframes {
+        from { property("opacity", "0") }
+        to { property("opacity", "1") }
+    }
+    private val slideFromEnd by keyframes {
+        from { property("transform", "translateX($SHIFT)") }
+        to { property("transform", "none") }
+    }
+    private val slideFromStart by keyframes {
+        from { property("transform", "translateX(-$SHIFT)") }
+        to { property("transform", "none") }
+    }
+    private val rise by keyframes {
+        from { property("transform", "translateY(8px)") }
+        to { property("transform", "none") }
+    }
+    private val drop by keyframes {
+        from { property("transform", "translateY(-8px)") }
+        to { property("transform", "none") }
+    }
+    private val pop by keyframes {
+        from { property("transform", "scale(0.92)") }
+        to { property("transform", "none") }
+    }
+
     init {
         "body" style { property("overscroll-behavior", "none") }
+        motionStyles()
         // M3E puts the scheme's custom properties on m3e-theme, so it paints the page.
         "m3e-theme" style {
             designTokenProperties()
@@ -374,6 +405,12 @@ internal object WebStyles : StyleSheet() {
             property("gap", "var(--mpc-space-4)")
             property("min-width", "0")
         }
+        ".nav-page" style {
+            property("display", "flex")
+            property("flex-direction", "column")
+            property("gap", "var(--mpc-space-4)")
+            property("min-width", "0")
+        }
         ".filter-pane + .filter-pane" style {
             property("border-left", "1px solid var(--mpc-color-separator)")
             property("padding-left", "var(--mpc-space-6)")
@@ -656,5 +693,49 @@ internal object WebStyles : StyleSheet() {
             property("padding", "0 var(--mpc-space-2) 0 var(--mpc-space-1)")
             property("color", "var(--mpc-color-label-secondary)")
         }
+    }
+
+    /**
+     * M3 motion from M3E's tokens (the fallbacks are the M3 spec values). Entrances move on emphasized-decelerate over
+     * medium-4 and fade in on standard after a short delay, so arriving content is seen to travel; colour changes
+     * use the default effects spring. None of it applies under prefers-reduced-motion.
+     */
+    private fun motionStyles() {
+        val effects = "var(--md-sys-motion-spring-default-effects, 200ms cubic-bezier(0.34, 0.8, 0.34, 1))"
+        val move = "var(--md-sys-motion-duration-medium-4, 400ms) " +
+            "var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1))"
+        val quickMove = "var(--md-sys-motion-duration-medium-2, 300ms) " +
+            "var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1))"
+        fun fadeIn(delay: String) = "var(--md-sys-motion-duration-medium-1, 250ms) " +
+            "var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)) $delay"
+
+        fun entrance(
+            movement: CSSNamedKeyframes?,
+            timing: String = move,
+            fadeDelay: String = "50ms",
+        ) = listOfNotNull(movement?.let { "${it.name} $timing both" }, "${fade.name} ${fadeIn(fadeDelay)} both")
+            .joinToString()
+
+        // Only for people who haven't asked to reduce motion. (The CSSOM drops !important, so an override for
+        // reduced motion can't win; opting in avoids needing one.)
+        media("(prefers-reduced-motion: no-preference)") {
+            // Shared axis X: into a picker from the end, back out from the start. The new page fades in once the
+            // copy of the old one (playExit) has faded out, so the two never show at once.
+            ".enter-forward" style { property("animation", entrance(slideFromEnd, fadeDelay = "${EXIT_MS}ms")) }
+            ".enter-back" style { property("animation", entrance(slideFromStart, fadeDelay = "${EXIT_MS}ms")) }
+            // Swapped content in place (tabs, results and suggestions, a new page).
+            ".enter-fade" style { property("animation", entrance(null)) }
+            ".enter-rise" style { property("animation", entrance(rise)) }
+            ".unsaved-bar" style { property("animation", entrance(drop)) }
+            // Things the user just added (arrivalClasses), not whatever was already there when a pane appears.
+            ".enter-pop" style { property("animation", entrance(pop, quickMove)) }
+            ".slot, .check-row, .option-row, m3e-card" style {
+                property("transition", "background-color $effects, border-color $effects, color $effects")
+            }
+        }
+        // Pages slide sideways inside the sheet; don't let that scroll it. The leaving copy of a page is placed
+        // against its parent (playExit).
+        ".sheet-body" style { property("overflow-x", "clip") }
+        ".filter-pane, .nav-page" style { property("position", "relative") }
     }
 }

@@ -15,13 +15,18 @@ import org.mpc.presentation.state.CoursePlanDraftStore
 import org.mpc.presentation.state.CoursePlanUiState
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 private class FakePlanRepository : CoursePlanRepository {
     var stored = CoursePlan(CURRENT_SEMESTER, emptyMap())
+    var loadFailure: Throwable? = null
     var saveCount = 0
 
-    override suspend fun loadPlan(semester: String) = stored
+    override suspend fun loadPlan(semester: String): CoursePlan {
+        loadFailure?.let { throw it }
+        return stored
+    }
 
     override suspend fun savePlan(plan: CoursePlan) {
         saveCount++
@@ -36,10 +41,12 @@ private class FakePlanRepository : CoursePlanRepository {
 private val calculus = scheduleCourse("10001", "微積分")
 private val physics = scheduleCourse("10002", "普通物理")
 
-private fun planTest(body: suspend TestScope.(CoursePlanViewModel, FakePlanRepository) -> Unit) = runTest {
+private fun planTest(
+    repository: FakePlanRepository = FakePlanRepository(),
+    body: suspend TestScope.(CoursePlanViewModel, FakePlanRepository) -> Unit,
+) = runTest {
     Dispatchers.setMain(StandardTestDispatcher(testScheduler))
     try {
-        val repository = FakePlanRepository()
         val viewModel = CoursePlanViewModel(repository, CoursePlanDraftStore())
         testScheduler.advanceUntilIdle()
         body(viewModel, repository)
@@ -51,6 +58,26 @@ private fun planTest(body: suspend TestScope.(CoursePlanViewModel, FakePlanRepos
 private val CoursePlanViewModel.success get() = uiState.value as CoursePlanUiState.Success
 
 val coursePlanViewModelTests by testSuite {
+    test("retry reloads the stored timetable after a load failure") {
+        val repository = FakePlanRepository().apply {
+            stored = CoursePlan(CURRENT_SEMESTER, mapOf(calculus.serialNo to calculus))
+            loadFailure = IllegalStateException("Catalog unavailable")
+        }
+        planTest(repository) { viewModel, _ ->
+            assertIs<CoursePlanUiState.Failure>(viewModel.uiState.value)
+            viewModel.retryLoad()
+            assertEquals(CoursePlanUiState.Loading, viewModel.uiState.value)
+            testScheduler.advanceUntilIdle()
+            assertIs<CoursePlanUiState.Failure>(viewModel.uiState.value)
+
+            repository.loadFailure = null
+            viewModel.retryLoad()
+            testScheduler.advanceUntilIdle()
+            assertEquals(repository.stored, viewModel.success.plan)
+            assertFalse(viewModel.success.canSaveOrDiscard)
+        }
+    }
+
     test("a toggle is unsaved until the plan is saved") {
         planTest { viewModel, repository ->
             viewModel.toggleCourse(calculus)

@@ -48,6 +48,11 @@ public class CoursePlanDraftStore {
         }
     }
 
+    internal fun beginRetry(): Boolean {
+        val failed = _uiState.value as? CoursePlanUiState.Failure ?: return false
+        return _uiState.compareAndSet(failed, CoursePlanUiState.Loading)
+    }
+
     public fun toggleCourse(course: CourseSummary) {
         _uiState.update { currentState ->
             if (currentState !is CoursePlanUiState.Success) {

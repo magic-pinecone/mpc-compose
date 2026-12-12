@@ -25,8 +25,10 @@ struct CoursePlanningView: View {
     @State private var catalogBridge = CourseSearchBridge()
     @State private var catalogSnapshot: CourseCatalogSnapshot?
     @State private var isShowingFilters = false
+    /// The open filter sheet's edits, applied when it's dismissed.
+    @State private var filterDraft: CourseFilterDraft?
     @State private var isHidingTokens = false
-        @State private var emptiedEvent = SearchEmptiedEvent()
+    @State private var emptiedEvent = SearchEmptiedEvent()
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -62,7 +64,7 @@ struct CoursePlanningView: View {
                     query: $catalogQuery,
                     bridge: catalogBridge,
                     catalogSnapshot: catalogSnapshot,
-                    onShowFilters: { isShowingFilters = true }
+                    onShowFilters: openFilters
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .offset(x: isWide ? 0 : pageOffset(for: .catalog, width: geometry.size.width))
@@ -218,13 +220,7 @@ struct CoursePlanningView: View {
                 catalogSnapshot = snapshot
             }
         }
-        .sheet(isPresented: $isShowingFilters) {
-            CourseFilterSheet(
-                sharedHost: sharedHost,
-                bridge: catalogBridge,
-                snapshot: catalogSnapshot
-            )
-        }
+        .sheet(isPresented: $isShowingFilters, onDismiss: applyFilterDraft, content: filterSheet)
         .sheet(isPresented: $isShowingSelectedCourses) {
             SelectedCoursesSheet(
                 planBridge: planBridge,
@@ -281,11 +277,34 @@ struct CoursePlanningView: View {
 }
 
 private extension CoursePlanningView {
+    func openFilters() {
+        filterDraft = catalogBridge.filterDraft()
+        isShowingFilters = true
+    }
+
+    func applyFilterDraft() {
+        filterDraft?.apply()
+        filterDraft = nil
+    }
+
+    @ViewBuilder
+    func filterSheet() -> some View {
+        if let filterDraft {
+            CourseFilterSheet(
+                sharedHost: sharedHost,
+                draft: filterDraft,
+                snapshot: catalogSnapshot
+            )
+        }
+    }
+
     func openPendingRoute() async {
         if let query = router.take(\.catalogSearch) {
             // Results the user asked for should not open behind a sheet left from earlier.
             courseDetailSelection = nil
             isShowingSelectedCourses = false
+            // Drop unapplied filter edits rather than narrowing the results that were asked for.
+            filterDraft = nil
             isShowingFilters = false
             activeSection = .catalog
             catalogQuery = query

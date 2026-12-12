@@ -6,6 +6,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -35,12 +36,15 @@ import org.mpc.web.ui.mpc.MpcActionList
 import org.mpc.web.ui.mpc.MpcBadgedIconButton
 import org.mpc.web.ui.mpc.MpcButton
 import org.mpc.web.ui.mpc.MpcCard
+import org.mpc.web.ui.mpc.MpcConfirmDialog
 import org.mpc.web.ui.mpc.MpcIcon
 import org.mpc.web.ui.mpc.MpcInputChip
 import org.mpc.web.ui.mpc.MpcListAction
 import org.mpc.web.ui.mpc.MpcProgress
 import org.mpc.web.ui.mpc.MpcSearchBar
 import org.mpc.web.ui.mpc.MpcSheet
+import org.mpc.web.ui.mpc.arrivalClasses
+import org.mpc.web.ui.mpc.rememberHasComposed
 import org.w3c.dom.HTMLElement
 import kotlin.js.Date
 import kotlin.time.Instant
@@ -78,12 +82,19 @@ internal fun CatalogPane(
     viewModel: CourseSearchViewModel,
     viewState: CatalogViewState,
     selected: Map<CourseSerialNo, CourseSummary>,
+    canEditPlan: Boolean,
     onToggle: (CourseSummary) -> Unit,
     onOpen: (CourseSummary) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsState()
+    // Here, not in the chip row, which comes and goes: the first chip added is new, but chips there on arrival aren't.
+    val hasComposed = rememberHasComposed()
     var focused by remember { mutableStateOf(false) }
     var showsFilters by remember { mutableStateOf(false) }
+    // The sheet edits these; they reach the search only through its apply button, so the results don't re-render under it.
+    var draftFilters by remember { mutableStateOf(state.filters) }
+    var draftSelectionFilters by remember { mutableStateOf(viewState.selectionFilters) }
+    var confirmsDiscard by remember { mutableStateOf(false) }
     val selectionFilters = viewState.selectionFilters
     val filterCount = state.filters.size + selectionFilters.size
     val scroller = remember { arrayOfNulls<HTMLElement>(1) }
@@ -91,6 +102,8 @@ internal fun CatalogPane(
     Div({ classes("search") }) {
         MpcSearchBar(
             placeholder = "搜尋課程",
+            query = state.query,
+            latestQuery = { viewModel.uiState.value.query },
             onQueryChange = { query ->
                 viewModel.updateQuery(CURRENT_SEMESTER, query)
                 viewModel.onSearch()
@@ -101,7 +114,11 @@ internal fun CatalogPane(
                 icon = "filter_list",
                 label = "篩選條件，已套用 $filterCount 項",
                 count = filterCount,
-                onClick = { showsFilters = true },
+                onClick = {
+                    draftFilters = state.filters
+                    draftSelectionFilters = viewState.selectionFilters
+                    showsFilters = true
+                },
                 slot = "trailing",
             )
         }
@@ -109,11 +126,18 @@ internal fun CatalogPane(
 
     if (filterCount > 0) {
         Div({ classes("chip-row") }) {
+            // Keyed so a new chip, not whichever chip took its position, plays the entrance.
             state.filters.forEach { filter ->
-                MpcInputChip(filter.label(), "移除${filter.label()}") { viewModel.removeFilter(filter) }
+                key(filter) {
+                    val classes = remember { arrivalClasses(hasComposed()) }
+                    MpcInputChip(filter.label(), "移除${filter.label()}", classes) { viewModel.removeFilter(filter) }
+                }
             }
             selectionFilters.forEach { filter ->
-                MpcInputChip(filter.label(), "移除${filter.label()}") { viewState.selectionFilters -= filter }
+                key(filter) {
+                    val classes = remember { arrivalClasses(hasComposed()) }
+                    MpcInputChip(filter.label(), "移除${filter.label()}", classes) { viewState.selectionFilters -= filter }
+                }
             }
         }
     }
@@ -144,51 +168,105 @@ internal fun CatalogPane(
     }) {
         if (showsSuggestions) {
             // CourseFilterSuggestionList: suggestions take over the results while typing.
-            MpcActionList {
-                state.suggestions.forEach { filter ->
-                    MpcListAction(filter.label(), leadingIcon = filter.icon(), onClick = { viewModel.pickSuggestion(filter) })
+            Div({ classes("enter-fade") }) {
+                MpcActionList {
+                    state.suggestions.forEach { filter ->
+                        MpcListAction(filter.label(), leadingIcon = filter.icon(), onClick = { viewModel.pickSuggestion(filter) })
+                    }
                 }
             }
         } else {
             when (state.result) {
                 CourseSearchResultUiState.Loading -> Div({ classes("status") }) { MpcProgress() }
 
-                is CourseSearchResultUiState.Failure -> Div({ classes("status", "column") }) {
+                is CourseSearchResultUiState.Failure -> Div({ classes("status", "column", "enter-rise") }) {
                     Div { Text("無法載入課程，請稍後再試。") }
                     MpcButton("重試", viewModel::refresh, variant = ButtonVariant.TONAL, icon = "refresh")
                 }
 
+                // Keyed by page so a page change, but not every keystroke, rebuilds the list and plays its entrance.
                 is CourseSearchResultUiState.Success -> if (page != null) {
-                    Div({ classes("cards") }) {
-                        if (page.items.isEmpty()) Div({ classes("status", "muted") }) { Text("找不到符合的課程") }
-                        page.items.forEach { course ->
-                            CourseCard(course, course.serialNo in selected, onOpen = { onOpen(course) }, onToggle = { onToggle(course) })
+                    key(page.index) {
+                        Div({ classes("cards", "enter-rise") }) {
+                            if (page.items.isEmpty()) Div({ classes("status", "muted") }) { Text("找不到符合的課程") }
+                            page.items.forEach { course ->
+                                key(course.serialNo) {
+                                    CourseCard(course, course.serialNo in selected, canEditPlan, onOpen = { onOpen(course) }, onToggle = { onToggle(course) })
+                                }
+                            }
                         }
+                        if (page.pageCount > 1) Pager(page) { viewState.showPage(question, it) }
                     }
-                    if (page.pageCount > 1) Pager(page) { viewState.showPage(question, it) }
                 }
             }
         }
     }
 
+    val draftCount = draftFilters.size + draftSelectionFilters.size
+    // Reads the view model, not the collected state, which lags a moment behind an apply.
+    val draftChanged = { draftFilters != viewModel.uiState.value.filters || draftSelectionFilters != viewState.selectionFilters }
+    // What applying the draft would show; null until the catalog loads.
+    val draftMatches = remember(showsFilters, draftFilters, draftSelectionFilters, state.result, state.query, selected) {
+        if (!showsFilters) return@remember null
+        viewModel.previewMatches(draftFilters)?.filterBySelection(draftSelectionFilters, selected.values)?.size
+    }
     MpcSheet(
         open = showsFilters,
         wide = true,
+        // Closing other than by applying keeps the draft only when there's nothing to lose; otherwise ask first.
+        onCloseRequest = {
+            when {
+                // Esc on a phone reaches the sheet, not the confirmation: take it as 繼續編輯.
+                confirmsDiscard -> {
+                    confirmsDiscard = false
+                    false
+                }
+                !draftChanged() -> true
+                else -> {
+                    confirmsDiscard = true
+                    false
+                }
+            }
+        },
         onClose = { showsFilters = false },
         title = "篩選課程",
         action = {
             MpcButton("清除", {
-                viewModel.clearFilters()
-                viewState.selectionFilters = emptySet()
-            }, enabled = filterCount > 0)
+                draftFilters = emptyList()
+                draftSelectionFilters = emptySet()
+            }, enabled = draftCount > 0)
         },
     ) {
         CourseFilterContent(
-            filters = state.filters,
+            filters = draftFilters,
             options = state.filterOptions,
-            viewModel = viewModel,
-            selectionFilters = selectionFilters,
-            onSelectionFiltersChange = { viewState.selectionFilters = it },
+            onFiltersChange = { draftFilters = it },
+            selectionFilters = draftSelectionFilters,
+            onSelectionFiltersChange = { draftSelectionFilters = it },
+        ) {
+            MpcButton(
+                text = draftMatches?.let { "顯示 $it 門課程" } ?: "套用",
+                onClick = {
+                    viewModel.setFilters(draftFilters)
+                    viewState.selectionFilters = draftSelectionFilters
+                    showsFilters = false
+                },
+                variant = ButtonVariant.FILLED,
+            )
+        }
+        MpcConfirmDialog(
+            open = confirmsDiscard,
+            title = "捨棄篩選變更？",
+            message = "尚未套用的篩選條件將不會保留。",
+            confirmLabel = "捨棄",
+            dismissLabel = "繼續編輯",
+            onConfirm = {
+                draftFilters = viewModel.uiState.value.filters
+                draftSelectionFilters = viewState.selectionFilters
+                confirmsDiscard = false
+                showsFilters = false
+            },
+            onDismiss = { confirmsDiscard = false },
         )
     }
 }
@@ -238,6 +316,7 @@ private fun Instant.toLocalMinute(): String {
 private fun CourseCard(
     course: CourseSummary,
     isSelected: Boolean,
+    canEditPlan: Boolean,
     onOpen: () -> Unit,
     onToggle: () -> Unit,
 ) {
@@ -269,6 +348,8 @@ private fun CourseCard(
                     text = if (isSelected) "移除" else "加入",
                     onClick = onToggle,
                     variant = if (isSelected) ButtonVariant.REMOVE else ButtonVariant.FILLED,
+                    // Until the plan loads (or after it failed to) there's no plan to add to.
+                    enabled = canEditPlan,
                     ariaLabel = course.selectionActionDescription(isSelected),
                     stopPropagation = true,
                 )

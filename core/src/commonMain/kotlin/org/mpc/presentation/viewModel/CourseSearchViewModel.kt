@@ -18,8 +18,7 @@ import org.mpc.domain.model.CURRENT_SEMESTER
 import org.mpc.domain.model.CourseFilter
 import org.mpc.domain.model.CourseQuery
 import org.mpc.domain.model.CourseResult
-import org.mpc.domain.model.CourseTime
-import org.mpc.domain.model.SlotMatch
+import org.mpc.domain.model.CourseSummary
 import org.mpc.domain.repository.CourseRepository
 import org.mpc.domain.search.searchCourses
 import org.mpc.domain.search.suggestCourseFilters
@@ -28,6 +27,8 @@ import org.mpc.presentation.state.CourseSearchError
 import org.mpc.presentation.state.CourseSearchResultUiState
 import org.mpc.presentation.state.CourseSearchUiState
 import org.mpc.presentation.state.courseFilterOptions
+import org.mpc.presentation.state.withFilter
+import org.mpc.presentation.state.withoutFilter
 
 @Inject
 @ViewModelKey
@@ -57,12 +58,12 @@ public class CourseSearchViewModel(
         query: String,
     ) {
         _uiState.update {
-            it.copy(semester = semester, query = query).withSuggestions()
+            it.copy(semester = semester, query = query).withSuggestions(catalog)
         }
     }
 
     public fun addFilter(filter: CourseFilter) {
-        updateFilters { filters -> if (filter in filters) filters else filters + filter }
+        updateFilters { filters -> filters.withFilter(filter) }
     }
 
     public fun pickSuggestion(filter: CourseFilter) {
@@ -71,26 +72,27 @@ public class CourseSearchViewModel(
     }
 
     public fun removeFilter(filter: CourseFilter) {
-        updateFilters { filters -> filters - filter }
+        updateFilters { filters -> filters.withoutFilter(filter) }
     }
 
     public fun clearFilters() {
         updateFilters { emptyList() }
     }
 
-    public fun setSchedule(
-        slots: Set<CourseTime>,
-        match: SlotMatch,
-    ) {
-        updateFilters { filters ->
-            val position = filters.indexOfFirst { it is CourseFilter.Schedule }
-            val others = filters.filterNot { it is CourseFilter.Schedule }
-            when {
-                slots.isEmpty() -> others
-                position < 0 -> others + CourseFilter.Schedule(slots, match)
-                else -> others.toMutableList().apply { add(position, CourseFilter.Schedule(slots, match)) }
-            }
-        }
+    /** Replaces every filter at once, as a UI that edits a draft applies it. */
+    public fun setFilters(filters: List<CourseFilter>) {
+        if (filters == uiState.value.filters) return
+        updateFilters { filters }
+    }
+
+    /**
+     * The courses the current keyword would match with [filters] instead of the applied ones, without searching: a
+     * filter UI editing a draft shows how many it would leave. Null until the catalog has loaded.
+     */
+    public fun previewMatches(filters: List<CourseFilter>): List<CourseSummary>? {
+        val state = uiState.value
+        val loaded = catalog?.takeIf { it.semester == state.semester } ?: return null
+        return searchCourses(loaded.courses, CourseQuery(semester = state.semester, keyword = state.query, filters = filters.toSet()))
     }
 
     public fun onSearch() {
@@ -106,7 +108,7 @@ public class CourseSearchViewModel(
         val loaded = catalog?.takeIf { it.semester == query.semester }
         if (loaded != null) {
             catalogJob?.cancel()
-            showResult(loaded, query)
+            _uiState.update { it.withResult(loaded, query) }
             return
         }
 
@@ -118,7 +120,11 @@ public class CourseSearchViewModel(
             runCatching {
                 courseRepository.fetchAllCourses(query.semester)
             }.onSuccess(::acceptCatalog)
-                .onFailure(::acceptSearchFailure)
+                .onFailure { cause ->
+                    cause.rethrowIfCancellationOrFatal()
+                    Logger.i(cause.toString())
+                    _uiState.update { it.copy(result = CourseSearchResultUiState.Failure(CourseSearchError.UNKNOWN)) }
+                }
         }
     }
 
@@ -152,41 +158,27 @@ public class CourseSearchViewModel(
 
     private fun acceptCatalog(result: CourseResult) {
         catalog = result
-        _uiState.update {
-            it.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions()
+        _uiState.update { state ->
+            val query = CourseQuery(semester = state.semester, keyword = state.query, filters = state.filters.toSet())
+            state.copy(filterOptions = result.courses.courseFilterOptions()).withSuggestions(result).withResult(result, query)
         }
-        val state = uiState.value
-        showResult(result, CourseQuery(semester = state.semester, keyword = state.query, filters = state.filters.toSet()))
     }
 
     private fun updateFilters(transform: (List<CourseFilter>) -> List<CourseFilter>) {
         _uiState.update {
-            it.copy(filters = transform(it.filters)).withSuggestions()
+            it.copy(filters = transform(it.filters)).withSuggestions(catalog)
         }
         onSearch()
     }
-
-    private fun CourseSearchUiState.withSuggestions(): CourseSearchUiState = copy(
-        suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
-    )
-
-    private fun showResult(
-        catalog: CourseResult,
-        query: CourseQuery,
-    ) {
-        val matches = catalog.copy(courses = searchCourses(catalog.courses, query))
-        _uiState.update {
-            it.copy(result = CourseSearchResultUiState.Success(matches))
-        }
-    }
-
-    private fun acceptSearchFailure(cause: Throwable) {
-        cause.rethrowIfCancellationOrFatal()
-        Logger.i(cause.toString())
-        _uiState.update {
-            it.copy(
-                result = CourseSearchResultUiState.Failure(CourseSearchError.UNKNOWN),
-            )
-        }
-    }
 }
+
+private fun CourseSearchUiState.withSuggestions(catalog: CourseResult?): CourseSearchUiState = copy(
+    suggestions = suggestCourseFilters(catalog?.courses.orEmpty(), query, active = filters.toSet()),
+)
+
+private fun CourseSearchUiState.withResult(
+    catalog: CourseResult,
+    query: CourseQuery,
+): CourseSearchUiState = copy(
+    result = CourseSearchResultUiState.Success(catalog.copy(courses = searchCourses(catalog.courses, query))),
+)

@@ -186,12 +186,14 @@ internal fun MpcFilterChip(
 internal fun MpcInputChip(
     text: String,
     removeLabel: String,
+    classes: List<String> = emptyList(),
     onRemove: () -> Unit,
 ) {
     M3e(
         "m3e-input-chip",
         mapOf("removable" to "", "remove-label" to removeLabel),
         mapOf("remove" to { _ -> onRemove() }),
+        classes,
     ) { Text(text) }
 }
 

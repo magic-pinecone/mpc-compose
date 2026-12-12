@@ -42,6 +42,7 @@ private const val WCAG_LUMINANCE_OFFSET = 0.05
 private const val WHITE = 0xFFFFFFFF
 private const val BLACK = 0xFF000000
 
+@Suppress("MagicNumber") // sRGB channel layout and WCAG relative luminance coefficients.
 private fun relativeLuminance(argb: Long): Double {
     fun channel(shift: Int): Double {
         val c = ((argb shr shift) and 0xFF) / 255.0

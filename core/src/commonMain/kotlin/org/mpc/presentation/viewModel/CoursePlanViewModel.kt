@@ -46,6 +46,10 @@ public class CoursePlanViewModel(
         collectSaveRequests()
     }
 
+    public fun retryLoad() {
+        if (draftStore.beginRetry()) loadPlan()
+    }
+
     private fun loadPlan() {
         if (!draftStore.shouldLoad(semester)) {
             return

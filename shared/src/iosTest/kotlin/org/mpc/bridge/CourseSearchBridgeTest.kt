@@ -4,6 +4,7 @@ import de.infix.testBalloon.framework.core.testSuite
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -47,12 +48,10 @@ val courseSearchBridgeTests by testSuite {
     test("actions sent before collection are delivered in order") {
         runTest {
             val bridge = CourseSearchBridge()
-            val monday1 = CourseTime(CourseDay.MONDAY, CoursePeriod.ONE)
             val department = CourseFilter.Department("數學系")
             bridge.updateQuery(semester = "115-1", query = "數學")
             bridge.addFilter(department)
             bridge.pickSuggestion(department)
-            bridge.setSchedule(setOf(monday1), SlotMatch.FITS_WITHIN)
             bridge.removeFilter(department)
             bridge.clearFilters()
             bridge.submit(semester = "115-1", query = "")
@@ -62,12 +61,31 @@ val courseSearchBridgeTests by testSuite {
                     CourseSearchAction.UpdateQuery("115-1", "數學"),
                     CourseSearchAction.AddFilter(department),
                     CourseSearchAction.PickSuggestion(department),
-                    CourseSearchAction.SetSchedule(setOf(monday1), SlotMatch.FITS_WITHIN),
                     CourseSearchAction.RemoveFilter(department),
                     CourseSearchAction.ClearFilters,
                     CourseSearchAction.Submit("115-1", ""),
                 ),
-                bridge.actions.take(7).toList(),
+                bridge.actions.take(6).toList(),
+            )
+        }
+    }
+
+    test("a filter draft starts from the current filters and sends nothing until applied") {
+        runTest {
+            val bridge = CourseSearchBridge()
+            val department = CourseFilter.Department("數學系")
+            val monday1 = CourseTime(CourseDay.MONDAY, CoursePeriod.ONE)
+            bridge.updateCatalogSnapshot(CourseCatalogSnapshot(filters = listOf(department)))
+
+            val draft = bridge.filterDraft()
+            draft.setSchedule(setOf(monday1), SlotMatch.FITS_WITHIN)
+            draft.removeFilter(department)
+            assertEquals(listOf(department), bridge.catalogSnapshot.value.filters)
+
+            draft.apply()
+            assertEquals(
+                CourseSearchAction.SetFilters(listOf(CourseFilter.Schedule(setOf(monday1), SlotMatch.FITS_WITHIN))),
+                bridge.actions.first(),
             )
         }
     }

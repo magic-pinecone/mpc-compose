@@ -27,7 +27,8 @@ import org.mpc.presentation.state.CourseFilterOptions
 import org.mpc.presentation.state.FULL_WEEK
 import org.mpc.presentation.state.SlotStroke
 import org.mpc.presentation.state.WEEKDAYS
-import org.mpc.presentation.viewModel.CourseSearchViewModel
+import org.mpc.presentation.state.toggling
+import org.mpc.presentation.state.withSchedule
 import org.mpc.web.ui.mpc.ButtonVariant
 import org.mpc.web.ui.mpc.MEDIUM_UP
 import org.mpc.web.ui.mpc.MpcButton
@@ -37,8 +38,10 @@ import org.mpc.web.ui.mpc.MpcFilterChip
 import org.mpc.web.ui.mpc.MpcIcon
 import org.mpc.web.ui.mpc.MpcIconButton
 import org.mpc.web.ui.mpc.MpcSegmentedButton
+import org.mpc.web.ui.mpc.playExit
 import org.mpc.web.ui.mpc.rememberMedia
 import org.w3c.dom.Element
+import org.w3c.dom.HTMLElement
 import org.w3c.dom.HTMLInputElement
 import org.w3c.dom.pointerevents.PointerEvent
 
@@ -79,27 +82,50 @@ private enum class OptionPicker(
 
 /**
  * Compose's CourseFilterSheetContent: 篩選 and 時段 side by side from [MEDIUM_UP], otherwise as two tabs. 篩選 also
- * holds Lite's view options as [selectionFilters], which depend on the Selection.
+ * holds Lite's view options as [selectionFilters], which depend on the Selection. It edits a draft, which the
+ * caller's [applyButton] applies; it's pinned under the panes (in the dialog's actions, or stuck to the sheet's bottom).
  */
 @Composable
 internal fun CourseFilterContent(
     filters: List<CourseFilter>,
     options: CourseFilterOptions,
-    viewModel: CourseSearchViewModel,
+    onFiltersChange: (List<CourseFilter>) -> Unit,
     selectionFilters: Set<SelectionFilter>,
     onSelectionFiltersChange: (Set<SelectionFilter>) -> Unit,
+    applyButton: @Composable () -> Unit,
 ) {
     var tab by remember { mutableStateOf(FilterTab.FILTERS) }
     var picker by remember { mutableStateOf<OptionPicker?>(null) }
+    // Which way the last move went: into a picker or back out; null until the first move, so opening doesn't slide.
+    var navigation by remember { mutableStateOf<String?>(null) }
+    val currentPage = remember { arrayOfNulls<HTMLElement>(1) }
     val filtersPane = @Composable {
-        FiltersPane(filters, options, viewModel, picker, onPickerChange = { picker = it }) {
-            SelectionChoices(selectionFilters, onSelectionFiltersChange)
+        // Keyed so each move builds a new page, which plays its entrance while a copy of the old one leaves.
+        key(picker) {
+            Div({
+                classes("nav-page")
+                navigation?.let { classes(it) }
+                ref { element ->
+                    currentPage[0] = element
+                    onDispose { if (currentPage[0] === element) currentPage[0] = null }
+                }
+            }) {
+                FiltersPane(filters, options, onFiltersChange, picker, onPickerChange = {
+                    val forward = it != null
+                    currentPage[0]?.let { page -> playExit(page, towardStart = forward) }
+                    navigation = if (forward) "enter-forward" else "enter-back"
+                    picker = it
+                }) {
+                    SelectionChoices(selectionFilters, onSelectionFiltersChange)
+                }
+            }
         }
     }
-    val schedulePane = @Composable { SchedulePane(filters, viewModel) }
+    val schedulePane = @Composable { SchedulePane(filters, onFiltersChange) }
 
+    val isWide = rememberMedia(MEDIUM_UP)
     Div({ classes("sheet-body") }) {
-        if (rememberMedia(MEDIUM_UP)) {
+        if (isWide) {
             Div({ classes("filter-panes") }) {
                 Div({ classes("filter-pane") }) { filtersPane() }
                 Div({ classes("filter-pane") }) { schedulePane() }
@@ -108,11 +134,22 @@ internal fun CourseFilterContent(
             Div({ classes("tab-row") }) {
                 MpcButtonGroup(FilterTab.entries, tab, label = { it.label }, icon = { it.icon }) { tab = it }
             }
-            when (tab) {
-                FilterTab.FILTERS -> filtersPane()
-                FilterTab.SCHEDULE -> schedulePane()
+            key(tab) {
+                Div({ classes("nav-page", "enter-fade") }) {
+                    when (tab) {
+                        FilterTab.FILTERS -> filtersPane()
+                        FilterTab.SCHEDULE -> schedulePane()
+                    }
+                }
             }
+            Div({ classes("sheet-footer") }) { applyButton() }
         }
+    }
+    if (isWide) {
+        Div({
+            attr("slot", "actions")
+            classes("dialog-footer")
+        }) { applyButton() }
     }
 }
 
@@ -120,7 +157,7 @@ internal fun CourseFilterContent(
 private fun FiltersPane(
     filters: List<CourseFilter>,
     options: CourseFilterOptions,
-    viewModel: CourseSearchViewModel,
+    onFiltersChange: (List<CourseFilter>) -> Unit,
     picker: OptionPicker?,
     onPickerChange: (OptionPicker?) -> Unit,
     selectionChoices: @Composable () -> Unit,
@@ -133,8 +170,7 @@ private fun FiltersPane(
                 options = picker.choices(options),
                 selected = picker.selectedNames(filters),
                 onToggle = { name ->
-                    val filter = picker.toFilter(name)
-                    if (filter in filters) viewModel.removeFilter(filter) else viewModel.addFilter(filter)
+                    onFiltersChange(filters.toggling(picker.toFilter(name)))
                 },
                 onBack = { onPickerChange(null) },
             )
@@ -145,15 +181,15 @@ private fun FiltersPane(
     ExclusiveChoice(
         "課程類型",
         listOf(null, CourseFilter.Type(CourseType.REQUIRED), CourseFilter.Type(CourseType.ELECTIVE)),
-        filters.filterIsInstance<CourseFilter.Type>(),
-        viewModel,
-    )
+        filters,
+        onFiltersChange,
+    ) { it is CourseFilter.Type }
     ExclusiveChoice(
         "名額",
         listOf(null, CourseFilter.Seats(SeatAvailability.OPEN), CourseFilter.Seats(SeatAvailability.FULL)),
-        filters.filterIsInstance<CourseFilter.Seats>(),
-        viewModel,
-    )
+        filters,
+        onFiltersChange,
+    ) { it is CourseFilter.Seats }
     if (options.credits.isNotEmpty()) {
         Div({ classes("section-label") }) { Text("學分") }
         Div({ classes("chip-grid") }) {
@@ -161,7 +197,7 @@ private fun FiltersPane(
                 val filter = CourseFilter.Credits(credits)
                 val isSelected = filter in filters
                 MpcFilterChip(filter.label(), isSelected) {
-                    if (isSelected) viewModel.removeFilter(filter) else viewModel.addFilter(filter)
+                    onFiltersChange(filters.toggling(filter))
                 }
             }
         }
@@ -206,22 +242,22 @@ private fun SelectionChoices(
     Div({ classes("muted", "note") }) { Text("不衝堂：上課時間不與已加入課表的課程重疊。") }
 }
 
-/** A single-choice row where 全部 (null) means no filter of that kind. */
+/** A single-choice row where 全部 (null) means no filter of that kind ([isKind]). */
 @Composable
 private fun ExclusiveChoice(
     title: String,
     choices: List<CourseFilter?>,
-    active: List<CourseFilter>,
-    viewModel: CourseSearchViewModel,
+    filters: List<CourseFilter>,
+    onFiltersChange: (List<CourseFilter>) -> Unit,
+    isKind: (CourseFilter) -> Boolean,
 ) {
     Div({ classes("section-label") }) { Text(title) }
     MpcSegmentedButton(
         choices = choices,
-        selected = active.singleOrNull(),
+        selected = filters.singleOrNull(isKind),
         label = { it?.label() ?: "全部" },
     ) { choice ->
-        active.forEach(viewModel::removeFilter)
-        choice?.let(viewModel::addFilter)
+        onFiltersChange(filters.filterNot(isKind) + listOfNotNull(choice))
     }
 }
 
@@ -282,10 +318,10 @@ private fun OptionMultiSelect(
 @Composable
 private fun SchedulePane(
     filters: List<CourseFilter>,
-    viewModel: CourseSearchViewModel,
+    onFiltersChange: (List<CourseFilter>) -> Unit,
 ) {
     val slots = filters.filterIsInstance<CourseFilter.Schedule>().firstOrNull()?.slots.orEmpty()
-    SlotPicker(slots) { viewModel.setSchedule(it, SlotMatch.FITS_WITHIN) }
+    SlotPicker(slots) { onFiltersChange(filters.withSchedule(it, SlotMatch.FITS_WITHIN)) }
     Div({ classes("muted", "note") }) { Text("只顯示上課時間完全落在所選時段內的課程。") }
 }
 

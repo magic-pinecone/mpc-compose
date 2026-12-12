@@ -114,21 +114,25 @@ internal fun App(viewModels: AppViewModels) {
                 if (draft?.canSaveOrDiscard == true) UnsavedBar(draft, viewModels.plan::discardChanges, viewModels.plan::savePlan)
             }
             Div({ classes(if (isLarge) listOf("panes", "split") else listOf("panes")) }) {
+                // With tabs, the pane that comes in fades in; side by side, both stay put.
+                val paneClasses = if (isLarge) listOf("pane") else listOf("pane", "enter-fade")
                 if (isLarge || view == CoursePlanningView.CATALOG) {
-                    Div({ classes("pane") }) {
+                    Div({ classes(paneClasses) }) {
                         CatalogPane(
                             viewModel = viewModels.search,
                             viewState = catalogViewState,
                             selected = selected,
+                            canEditPlan = draft != null,
                             onToggle = toggle,
                             onOpen = { detailsCourse = it },
                         )
                     }
                 }
                 if (isLarge || view == CoursePlanningView.TIMETABLE) {
-                    Div({ classes("pane") }) {
+                    Div({ classes(paneClasses) }) {
                         TimetablePane(
-                            draft = draft,
+                            planState = planState,
+                            onRetry = viewModels.plan::retryLoad,
                             hidesWeekend = settings.hidesWeekend,
                             colorMode = settings.timetableColorMode,
                             isDark = isDark,

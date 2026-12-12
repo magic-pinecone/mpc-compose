@@ -196,6 +196,26 @@ val courseSearchViewModelTests by testSuite {
         }
     }
 
+    test("previewing a draft counts its matches with the keyword but leaves the search alone") {
+        viewModelTest { viewModel, repository ->
+            viewModel.updateQuery(CURRENT_SEMESTER, "王明")
+            viewModel.onSearch()
+
+            val preview = viewModel.previewMatches(listOf(CourseFilter.Credits(2.0)))
+
+            assertEquals(listOf("10002"), preview?.map { it.serialNumber })
+            assertEquals(emptyList(), viewModel.uiState.value.filters)
+            assertEquals(listOf("10001", "10002"), viewModel.shownSerials())
+            assertEquals(1, repository.fetches)
+        }
+    }
+
+    test("there is nothing to preview before the catalog loads") {
+        viewModelTest(CatalogRepository(failure = IllegalStateException("offline"))) { viewModel, _ ->
+            assertEquals(null, viewModel.previewMatches(emptyList()))
+        }
+    }
+
     test("removing or clearing chips widens the results") {
         viewModelTest { viewModel, _ ->
             viewModel.addFilter(CourseFilter.Credits(2.0))
@@ -212,23 +232,14 @@ val courseSearchViewModelTests by testSuite {
         }
     }
 
-    test("setting the schedule replaces its chip in place and empty slots remove it") {
+    test("a time-slot filter keeps courses that meet only within the slots") {
         viewModelTest { viewModel, _ ->
-            val open = CourseFilter.Seats(SeatAvailability.OPEN)
-            viewModel.addFilter(open)
-            viewModel.setSchedule(setOf(monday1), SlotMatch.FITS_WITHIN)
-            viewModel.addFilter(CourseFilter.College("理學院"))
+            val science = CourseFilter.College("理學院")
+            viewModel.setFilters(listOf(CourseFilter.Schedule(setOf(monday1), SlotMatch.FITS_WITHIN), science))
             assertEquals(listOf("10001"), viewModel.shownSerials())
 
-            viewModel.setSchedule(setOf(monday1, tuesday2), SlotMatch.FITS_WITHIN)
-            assertEquals(
-                listOf(open, CourseFilter.Schedule(setOf(monday1, tuesday2), SlotMatch.FITS_WITHIN), CourseFilter.College("理學院")),
-                viewModel.uiState.value.filters,
-            )
+            viewModel.setFilters(listOf(CourseFilter.Schedule(setOf(monday1, tuesday2), SlotMatch.FITS_WITHIN), science))
             assertEquals(listOf("10001", "10002"), viewModel.shownSerials())
-
-            viewModel.setSchedule(emptySet(), SlotMatch.FITS_WITHIN)
-            assertEquals(listOf(open, CourseFilter.College("理學院")), viewModel.uiState.value.filters)
         }
     }
 
@@ -298,6 +309,19 @@ val courseSearchViewModelTests by testSuite {
             assertEquals(listOf("10001", "10002", "10003"), viewModel.shownSerials())
             assertEquals(0, repository.refreshes)
             assertEquals(CatalogRefresh.IDLE, viewModel.uiState.value.refresh)
+        }
+    }
+
+    test("setting all filters at once searches with them, and the same list again doesn't search") {
+        viewModelTest { viewModel, _ ->
+            val filters = listOf(CourseFilter.Department("數學系"), CourseFilter.Credits(3.0))
+            viewModel.setFilters(filters)
+            assertEquals(filters, viewModel.uiState.value.filters)
+            assertEquals(listOf("10001"), viewModel.shownSerials())
+
+            val shown = viewModel.uiState.value
+            viewModel.setFilters(filters.toList())
+            assertTrue(shown === viewModel.uiState.value)
         }
     }
 }

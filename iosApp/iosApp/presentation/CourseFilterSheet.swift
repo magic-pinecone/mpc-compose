@@ -1,10 +1,21 @@
 import Shared
 import SwiftUI
 
+/// Edits a draft of the filters; whoever presents the sheet applies it on dismiss, so the results behind the sheet
+/// don't re-search on every tap.
 struct CourseFilterSheet: View {
     let sharedHost: IosSharedHost
-    let bridge: CourseSearchBridge
+    let draft: CourseFilterDraft
     let snapshot: CourseCatalogSnapshot?
+    /// The draft's filters; seeded from the snapshot the draft started from, then kept in step with the draft.
+    @State private var filters: [any CourseFilter]
+
+    init(sharedHost: IosSharedHost, draft: CourseFilterDraft, snapshot: CourseCatalogSnapshot?) {
+        self.sharedHost = sharedHost
+        self.draft = draft
+        self.snapshot = snapshot
+        _filters = State(initialValue: snapshot?.filters ?? [])
+    }
 
     enum Tab {
         case filters
@@ -17,7 +28,7 @@ struct CourseFilterSheet: View {
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     private var active: ActiveCourseFilters {
-        ActiveCourseFilters(snapshot?.filters ?? [])
+        ActiveCourseFilters(filters)
     }
 
     var body: some View {
@@ -25,9 +36,9 @@ struct CourseFilterSheet: View {
             Group {
                 if horizontalSizeClass == .regular {
                     HStack(spacing: 0) {
-                        CourseFilterForm(bridge: bridge, options: snapshot?.filterOptions, active: active)
+                        CourseFilterForm(draft: draft, options: snapshot?.filterOptions, active: active)
                         Divider()
-                        CourseSchedulePane(sharedHost: sharedHost, bridge: bridge)
+                        CourseSchedulePane(sharedHost: sharedHost, draft: draft)
                     }
                 } else {
                     VStack(spacing: 0) {
@@ -41,9 +52,9 @@ struct CourseFilterSheet: View {
 
                         switch tab {
                         case .filters:
-                            CourseFilterForm(bridge: bridge, options: snapshot?.filterOptions, active: active)
+                            CourseFilterForm(draft: draft, options: snapshot?.filterOptions, active: active)
                         case .schedule:
-                            CourseSchedulePane(sharedHost: sharedHost, bridge: bridge)
+                            CourseSchedulePane(sharedHost: sharedHost, draft: draft)
                         }
                     }
                 }
@@ -54,7 +65,7 @@ struct CourseFilterSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("清除") { bridge.clearFilters() }
+                    Button("清除") { draft.clearFilters() }
                         .disabled(active.count == 0)
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -64,6 +75,11 @@ struct CourseFilterSheet: View {
         }
         .presentationDetents([.medium, .large], selection: $detent)
         .presentationDragIndicator(.visible)
+        .task(id: ObjectIdentifier(draft)) {
+            for await latest in draft.filters {
+                filters = latest
+            }
+        }
         .onChange(of: tab) { _, newTab in
             // The slot grid needs the full height; leave the detent alone when returning to the filters.
             if newTab == .schedule { detent = .large }
@@ -73,11 +89,11 @@ struct CourseFilterSheet: View {
 
 private struct CourseSchedulePane: View {
     let sharedHost: IosSharedHost
-    let bridge: CourseSearchBridge
+    let draft: CourseFilterDraft
 
     var body: some View {
         VStack(spacing: 0) {
-            CourseSlotPickerComposeView(sharedHost: sharedHost, bridge: bridge)
+            CourseSlotPickerComposeView(sharedHost: sharedHost, draft: draft)
             Text("只顯示上課時間完全落在所選時段內的課程。")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
@@ -89,7 +105,7 @@ private struct CourseSchedulePane: View {
 }
 
 private struct CourseFilterForm: View {
-    let bridge: CourseSearchBridge
+    let draft: CourseFilterDraft
     let options: CourseFilterOptions?
     let active: ActiveCourseFilters
 
@@ -112,12 +128,12 @@ private struct CourseFilterForm: View {
             }
         } set: { choice in
             for type in active.types {
-                bridge.removeFilter(filter: CourseFilterType(type: type))
+                draft.removeFilter(filter: CourseFilterType(type: type))
             }
             switch choice {
             case .all, .both: break
-            case .required: bridge.addFilter(filter: CourseFilterType(type: .required))
-            case .elective: bridge.addFilter(filter: CourseFilterType(type: .elective))
+            case .required: draft.addFilter(filter: CourseFilterType(type: .required))
+            case .elective: draft.addFilter(filter: CourseFilterType(type: .elective))
             }
         }
     }
@@ -132,12 +148,12 @@ private struct CourseFilterForm: View {
             }
         } set: { choice in
             for availability in active.seats {
-                bridge.removeFilter(filter: CourseFilterSeats(availability: availability))
+                draft.removeFilter(filter: CourseFilterSeats(availability: availability))
             }
             switch choice {
             case .all, .both: break
-            case .open: bridge.addFilter(filter: CourseFilterSeats(availability: .open))
-            case .full: bridge.addFilter(filter: CourseFilterSeats(availability: .full))
+            case .open: draft.addFilter(filter: CourseFilterSeats(availability: .open))
+            case .full: draft.addFilter(filter: CourseFilterSeats(availability: .full))
             }
         }
     }
@@ -204,9 +220,9 @@ private struct CourseFilterForm: View {
         let filter = CourseFilterCredits(credits: value)
         return Button {
             if isSelected {
-                bridge.removeFilter(filter: filter)
+                draft.removeFilter(filter: filter)
             } else {
-                bridge.addFilter(filter: filter)
+                draft.addFilter(filter: filter)
             }
         } label: {
             Text(CourseFilterToken(filter).label.replacingOccurrences(of: " 學分", with: ""))
@@ -231,9 +247,9 @@ private struct CourseFilterForm: View {
                 selected: selected,
                 onToggle: { name, isOn in
                     if isOn {
-                        bridge.removeFilter(filter: make(name))
+                        draft.removeFilter(filter: make(name))
                     } else {
-                        bridge.addFilter(filter: make(name))
+                        draft.addFilter(filter: make(name))
                     }
                 }
             )

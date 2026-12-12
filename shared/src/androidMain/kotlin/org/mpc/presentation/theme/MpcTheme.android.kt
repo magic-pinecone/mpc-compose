@@ -59,6 +59,7 @@ internal fun ColorScheme.toMpcColors() = MpcColors(
     onDestructiveContainer = color(MpcColorRole.ON_DESTRUCTIVE_CONTAINER),
 )
 
+@Suppress("CyclomaticComplexMethod") // Exhaustive mapping of Material color roles.
 private fun ColorScheme.color(role: MpcColorRole): Color = when (role.material) {
     MaterialColorRole.PRIMARY -> primary
     MaterialColorRole.ON_PRIMARY -> onPrimary
