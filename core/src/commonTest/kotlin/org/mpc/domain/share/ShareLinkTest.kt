@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 // Ported from Lite's app/test/data/course_share_url_test.dart. Lite's links end in a bare "#";
 // these don't, which reads the same in both apps.
 private const val SEMESTER = "115-2"
-private const val LITE = "https://magic-pinecone.github.io/magic-pinecone-lite"
+private const val LITE = "https://magic-pinecone.github.io/lite/"
 
 private fun link(query: String) = "$LITE?$query"
 
@@ -17,7 +17,7 @@ val shareLinkTests by testSuite {
     test("builds a GitHub Pages link with the Semester and code") {
         assertEquals(
             "$LITE?s=115-2&c=Z21EeqHRw",
-            ShareLink.build("$LITE/", SEMESTER, "Z21EeqHRw"),
+            ShareLink.build(LITE, SEMESTER, "Z21EeqHRw"),
         )
     }
 

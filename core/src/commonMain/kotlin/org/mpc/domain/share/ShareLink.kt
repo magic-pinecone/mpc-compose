@@ -4,13 +4,13 @@ import io.ktor.http.URLBuilder
 import io.ktor.http.Url
 import io.ktor.http.encodedPath
 
-private const val LITE_PATH = "/magic-pinecone-lite"
+private const val LITE_PATH = "/lite/"
 private const val CODE_PARAM = "c"
 private const val SEMESTER_PARAM = "s"
 private const val PRODUCTION_ORIGIN = "https://magic-pinecone.github.io"
 
 /**
- * Share links in Lite's format: `https://magic-pinecone.github.io/magic-pinecone-lite?s=<semester>&c=<code>`.
+ * Share links in Lite's format: `https://magic-pinecone.github.io/lite/?s=<semester>&c=<code>`.
  *
  * A link carries its Semester because Serial Nos are reused across Semesters, so a code only means
  * something in the Semester it was made for.

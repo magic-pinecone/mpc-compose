@@ -12,7 +12,7 @@
 
 本 repository 是原 Flutter App 的 Kotlin Multiplatform 重寫版本，目前仍在積極開發中。
 
-> 想在瀏覽器中試用神奇松果？歡迎使用 [Lite 版本](https://magic-pinecone.github.io/magic-pinecone-lite/)。
+> 想在瀏覽器中試用神奇松果？歡迎使用 [Lite 版本](https://magic-pinecone.github.io/lite/)。
 
 ## 功能
 
