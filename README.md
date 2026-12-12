@@ -12,7 +12,7 @@ Magic Pinecone（神奇松果）is an all-in-one campus app for National Central
 
 This repository is the Kotlin Multiplatform rewrite of the original Flutter app. It is under active development.
 
-> Want to try Magic Pinecone in a browser? Check out the [Lite version](https://magic-pinecone.github.io/lite/).
+> Want to try Magic Pinecone in a browser? Check out the [Lite version](https://magic-pinecone.github.io/magic-pinecone-lite/).
 
 ## Features
 
